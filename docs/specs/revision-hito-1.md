@@ -1,6 +1,6 @@
 # Revisión del hito 1 — La orden reparto
 
-> **Estado:** 2026-12-02, ronda 1. La escribe el revisor de `/validar-spec`.
+> **Estado:** 2026-12-02, ronda 2. La escribe el revisor de `/validar-spec`.
 
 ## Bloqueantes
 
@@ -10,6 +10,8 @@
   **Cambio:** Exigir que `add_expense` valide el importe y el concepto antes de escribir y comprobar que un gasto inválido deja intacto el viaje. **Estado:** resuelto
 - **R-03** · `docs/specs/hito-1.md` § Escritura — Usar siempre `RUTA.tmp` y terminar con `os.replace` permite truncar un fichero previo con ese nombre. Además, entre comprobar que el destino no existe y reemplazarlo, otra invocación de `nuevo` puede haberlo creado. Dos invocaciones de `apunta` también pueden leer la misma versión y perder uno de los gastos.
   **Cambio:** Exigir temporales exclusivos, una publicación que no sobrescriba el destino en `create` y protección del ciclo completo de lectura y escritura en `add_expense`. Probar que una colisión deja intacto el fichero ajeno y que dos altas concurrentes conservan ambos gastos o que una se rechaza explícitamente. **Estado:** resuelto
+- **R-19** · `docs/specs/hito-1.md` § Almacén — Se promete que ningún contenido mal formado produce una excepción distinta de `TripError`, pero la tabla no contempla un fichero con bytes que no sean UTF-8. La lectura puede fallar antes de analizar el JSON y dejar escapar una excepción de decodificación; T-01 exige además el mensaje de la tabla, que no existe para este caso.
+  **Cambio:** Definir el diagnóstico para codificación inválida y exigir una prueba con bytes no UTF-8 que compruebe `TripError`, código 1 en la orden y fichero intacto. **Estado:** abierto
 
 ## Mejoras
 
@@ -25,6 +27,8 @@
   **Cambio:** Añadir un caso que compruebe la lista exacta de pagos cuando hay varias particiones mínimas y otro que compruebe el desempate dentro de un grupo. **Estado:** descartado: decisión de Pedro en la revisión; bastan el número mínimo, los saldos a 0 y el orden de la lista
 - **R-09** · `docs/specs/hito-1.md` § Validación funcional — La demo automatizada llama a `main` y el paso en el portátil pide aprobar la lista de pagos. El criterio de `docs/hitos.md` exige que las cuatro órdenes funcionen con la versión instalada, pero ese paso no pide ejecutar `balance` ni comprobar su salida con el viaje real.
   **Cambio:** Incluir `reparto balance` en el paso de la demo posterior a la instalación y pedir a Pedro que compruebe una fila conocida y que los saldos suman 0,00 €. **Estado:** descartado: decisión de Pedro en la revisión; el paso del viaje real se queda con reparto pagos
+- **R-20** · `docs/specs/hito-1.md` § Almacén — La regla de nombres dice que se guardan «tal cual (sin espacios al principio ni al final)», sin decidir qué hacer con un argumento como `" Ana "`. Recortarlo o rechazarlo produce comportamientos distintos, también al detectar duplicados con `"Ana"`.
+  **Cambio:** Fijar si se recortan o se rechazan los espacios exteriores y aplicar la misma regla antes de comprobar vacíos, duplicados y pertenencia al viaje. **Estado:** abierto
 
 ## Preguntas para Pedro
 
@@ -42,6 +46,8 @@
   **Cambio:** Aplicar el límite estricto a las mediciones sin redondear y mostrar explícitamente si todas lo cumplen, conservando el código de salida para los fallos de ejecución. **Estado:** resuelto
 - **R-16** · `docs/specs/hito-1.tareas.yaml` § T-02 — El YAML permite ejecutar la tarea en cualquier entorno, mientras que `docs/specs/hito-1.md` § Decisiones de Pedro la sitúa en la nube. Quien lance la tarea puede enviarla a destinos distintos según el documento que consulte.
   **Cambio:** Fijar el mismo destino en ambos documentos. Si la nube es la preferencia operativa y se permite trabajar en local, indicarlo expresamente en la decisión. **Estado:** resuelto
+- **R-21** · `docs/specs/hito-1.md` § Almacén — Tras publicar `create` con `os.link`, se exige borrar el temporal; también se promete que, si algo falla al escribir, el original queda como estaba y no queda temporal. Si falla ese borrado después del enlace, el destino ya está creado y el temporal sigue existiendo. Las garantías y el criterio de T-01 no especifican qué resultado aceptar en ese punto.
+  **Cambio:** Recomiendo distinguir fallo de publicación y fallo de limpieza posterior, definir el resultado de este último y limitar la garantía de limpieza cuando el sistema impide borrar. ¿Se acepta esta distinción? **Estado:** abierto
 
 ## Predicción de paradas
 
@@ -49,3 +55,5 @@
   **Cambio:** ¿En qué momento ejecutará Pedro la instalación, la prueba del viaje real y la medición, y dónde registrará su conformidad y los tiempos máximos para cerrar el hito? **Estado:** resuelto
 - **R-18** · `docs/specs/hito-1.tareas.yaml` § T-03 — Se admite `--viaje RUTA`, pero el criterio de `.gitignore` solo cubre `viaje.json` y `viaje.json.tmp`. `docs/diseno.md` § Entornos dice que el repositorio es público y que los viajes reales no se suben. Quien prepare la demo real necesita saber dónde guardarla si elige, por ejemplo, `verano.json`.
   **Cambio:** ¿Confirmamos que la demo real usa una ruta fuera de la copia del repositorio y que el paso de validación muestra cómo pasarla con `--viaje`? **Estado:** resuelto
+- **R-22** · `docs/specs/hito-1.md` § Validación funcional — Relacionado con R-17, se exige probar la versión instalada desde la rama de T-04, pero el paso solo indica `uv tool install .`. `docs/diseno.md` § Entornos prescribe `uv tool install --reinstall .` para actualizar una instalación existente. Si Pedro ya tiene `reparto`, el agente puede quedarse sin evidencia de que los resultados corresponden a esa rama.
+  **Cambio:** ¿Usaremos `uv tool install --reinstall .` en la validación de T-04 para asegurar que la prueba y la medición ejecutan la versión de la rama revisada? **Estado:** abierto
