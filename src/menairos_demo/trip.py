@@ -85,6 +85,28 @@ def create(path: Path, people: Sequence[str]) -> Trip:
     return trip
 
 
+def add_expense(path: Path, payer: str, cents: int, concept: str) -> Expense:
+    """Append an expense to the trip at path and return it as it was stored.
+
+    The new expense is checked with the same rules as load before writing, so the
+    file never holds a trip that load would reject; if a check fails, it is untouched.
+    """
+    trip = load(path)
+    if not isinstance(payer, str):
+        raise _error(path, "«quien» debe ser un texto")
+    declared = _find_person(trip.people, payer)
+    if declared is None:
+        raise _error(path, f"«{payer.strip()}» no es del viaje")
+    if type(cents) is not int or cents <= 0:
+        raise _error(path, f"importe no válido: {cents} céntimos")
+    if not isinstance(concept, str):
+        raise _error(path, "el concepto debe ser un texto")
+    expense = Expense(payer=declared, cents=cents, concept=concept)
+    updated = Trip(people=trip.people, expenses=(*trip.expenses, expense))
+    _write(path, _to_json(updated), os.replace)
+    return expense
+
+
 def _error(path: Path, reason: str, where: str | None = None) -> TripError:
     """Build a TripError that says the path, where in the file (if known) and why."""
     place = f"{path}, {where}" if where else str(path)

@@ -10,7 +10,15 @@ from typing import Any
 
 import pytest
 
-from menairos_demo.trip import Expense, Trip, TripError, create, load, parse_amount
+from menairos_demo.trip import (
+    Expense,
+    Trip,
+    TripError,
+    add_expense,
+    create,
+    load,
+    parse_amount,
+)
 
 # Un viaje válido, base de los casos que lo estropean.
 VALID: dict[str, Any] = {
@@ -533,3 +541,183 @@ def test_create_sin_permiso_de_escritura(
         create(path, ["Ana", "Luis"])
     assert str(error.value) == f"{path}: no hay permiso"
     assert os.listdir(tmp_path) == []
+
+
+# --- add_expense ----------------------------------------------------------------
+
+
+def test_add_expense_anade_al_final_y_devuelve_el_gasto(tmp_path: Path) -> None:
+    path = write_json(tmp_path / "viaje.json", valid())
+    before = load(path)
+    expense = add_expense(path, "Pedro", 1999, "taxi al aeropuerto")
+    assert expense == Expense(payer="Pedro", cents=1999, concept="taxi al aeropuerto")
+    after = load(path)
+    assert after.people == before.people
+    assert after.expenses == (*before.expenses, expense)
+    assert leftovers(tmp_path) == []
+
+
+def test_add_expense_escribe_el_formato_de_la_especificacion(tmp_path: Path) -> None:
+    path = tmp_path / "viaje.json"
+    create(path, ["Ana", "Luis"])
+    add_expense(path, "Ana", 4500, "cañas")
+    add_expense(path, "Luis", 5, "")
+    assert (
+        path.read_text(encoding="utf-8")
+        == """{
+  "version": 1,
+  "personas": [
+    "Ana",
+    "Luis"
+  ],
+  "gastos": [
+    {
+      "quien": "Ana",
+      "importe": "45.00",
+      "concepto": "cañas"
+    },
+    {
+      "quien": "Luis",
+      "importe": "0.05",
+      "concepto": ""
+    }
+  ]
+}
+"""
+    )
+
+
+@pytest.mark.parametrize("payer", ["ana", "ANA", " ana ", "Ana"])
+def test_add_expense_guarda_el_nombre_declarado(tmp_path: Path, payer: str) -> None:
+    path = write_json(tmp_path / "viaje.json", valid())
+    assert add_expense(path, payer, 100, "").payer == "Ana"
+    assert load(path).expenses[-1].payer == "Ana"
+
+
+@pytest.mark.parametrize(
+    ("payer", "cents", "concept", "message"),
+    [
+        ("Marta", 100, "", ": «Marta» no es del viaje"),
+        (" Marta ", 100, "", ": «Marta» no es del viaje"),
+        (3, 100, "", ": «quien» debe ser un texto"),
+        ("Ana", 0, "", ": importe no válido: 0 céntimos"),
+        ("Ana", -300, "", ": importe no válido: -300 céntimos"),
+        ("Ana", True, "", ": importe no válido: True céntimos"),
+        ("Ana", 4.5, "", ": importe no válido: 4.5 céntimos"),
+        ("Ana", "45", "", ": importe no válido: 45 céntimos"),
+        ("Ana", 100, None, ": el concepto debe ser un texto"),
+        ("Ana", 100, 7, ": el concepto debe ser un texto"),
+    ],
+)
+def test_add_expense_rechaza_un_gasto_no_valido_sin_cambiar_el_fichero(
+    tmp_path: Path, payer: Any, cents: Any, concept: Any, message: str
+) -> None:
+    path = write_json(tmp_path / "viaje.json", valid())
+    before = path.read_bytes()
+    with pytest.raises(TripError) as error:
+        add_expense(path, payer, cents, concept)
+    assert str(error.value) == f"{path}{message}"
+    assert path.read_bytes() == before
+    assert leftovers(tmp_path) == []
+
+
+def test_add_expense_con_un_fichero_roto_da_el_error_de_load(tmp_path: Path) -> None:
+    path = tmp_path / "viaje.json"
+    path.write_text("null")
+    with pytest.raises(TripError) as error:
+        add_expense(path, "Ana", 100, "")
+    assert str(error.value) == f"{path}: el viaje debe ser un objeto JSON"
+    assert path.read_text() == "null"
+
+
+def test_add_expense_usa_un_temporal_de_mkstemp_y_publica_con_replace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = write_json(tmp_path / "viaje.json", valid())
+    calls: list[tuple[str, object]] = []
+    real_mkstemp, real_replace = tempfile.mkstemp, os.replace
+
+    def spy_mkstemp(**kwargs: Any) -> tuple[int, str]:
+        calls.append(("mkstemp", kwargs))
+        return real_mkstemp(**kwargs)
+
+    def spy_replace(src: str, dst: Path) -> None:
+        calls.append(("replace", (Path(src).parent, Path(dst))))
+        real_replace(src, dst)
+
+    monkeypatch.setattr(tempfile, "mkstemp", spy_mkstemp)
+    monkeypatch.setattr(os, "replace", spy_replace)
+    add_expense(path, "Ana", 100, "")
+    assert calls == [
+        ("mkstemp", {"dir": tmp_path, "prefix": ".viaje.json.", "suffix": ".tmp"}),
+        ("replace", (tmp_path, path)),
+    ]
+
+
+@pytest.mark.parametrize("step", ["replace", "fsync"])
+def test_add_expense_si_falla_la_escritura_el_original_queda_igual(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: str
+) -> None:
+    path = write_json(tmp_path / "viaje.json", valid())
+    before = path.read_bytes()
+    monkeypatch.setattr(os, step, fail)
+    with pytest.raises(TripError) as error:
+        add_expense(path, "Ana", 100, "")
+    assert str(error.value) == f"{path}: no se puede escribir"
+    assert path.read_bytes() == before
+    assert leftovers(tmp_path) == []
+
+
+def test_add_expense_deja_intacto_un_viaje_json_tmp_previo(tmp_path: Path) -> None:
+    path = write_json(tmp_path / "viaje.json", valid())
+    old_tmp = tmp_path / "viaje.json.tmp"
+    old_tmp.write_text("de antes")
+    add_expense(path, "Ana", 100, "")
+    assert old_tmp.read_text() == "de antes"
+    assert sorted(os.listdir(tmp_path)) == ["viaje.json", "viaje.json.tmp"]
+
+
+def test_add_expense_con_una_carpeta_en_lugar_del_fichero(tmp_path: Path) -> None:
+    path = tmp_path / "viaje.json"
+    path.mkdir()
+    with pytest.raises(TripError) as error:
+        add_expense(path, "Ana", 100, "")
+    assert str(error.value) == f"{path}: es una carpeta"
+
+
+def test_add_expense_sin_permiso_de_escritura(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = write_json(tmp_path / "viaje.json", valid())
+    before = path.read_bytes()
+
+    def denied(*args: object, **kwargs: object) -> Any:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(os, "replace", denied)
+    with pytest.raises(TripError) as error:
+        add_expense(path, "Ana", 100, "")
+    assert str(error.value) == f"{path}: no hay permiso"
+    assert path.read_bytes() == before
+    assert leftovers(tmp_path) == []
+
+
+# --- dependencias ---------------------------------------------------------------
+
+
+def test_trip_no_importa_ledger_settle_ni_cli() -> None:
+    import ast
+
+    import menairos_demo.trip as trip_module
+
+    assert trip_module.__file__ is not None
+    tree = ast.parse(Path(trip_module.__file__).read_text(encoding="utf-8"))
+    modules: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            modules.add(node.module or "")
+            modules.update(alias.name for alias in node.names)
+    parts = {part for module in modules for part in module.split(".")}
+    assert parts.isdisjoint({"ledger", "settle", "cli"})
