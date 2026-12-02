@@ -1,14 +1,15 @@
 # Lo escribe «menairos spec»: no se edita a mano.
 version = 1
-fase_actual = 3
+fase_actual = 2
 
 [fase.1]
 estado = "cerrada"
 resumen = "reparto: orden de terminal para quien lleva las cuentas de un viaje entre amigos; lee los gastos y dice quién paga a quién con el menor número de pagos; hoy se hace a mano o en hoja de cálculo; proyecto de prueba de Menairos"
 
 [fase.2]
-estado = "cerrada"
-resumen = "Un solo usuario (Pedro, que lleva las cuentas y ejecuta la orden) y tres casos de uso: CU-01 apuntar un gasto, CU-02 ver el balance de cada persona, CU-03 ver los pagos mínimos para saldar"
+estado = "pendiente"
+resumen_previo = "Un solo usuario (Pedro, que lleva las cuentas y ejecuta la orden) y tres casos de uso: CU-01 apuntar un gasto, CU-02 ver el balance de cada persona, CU-03 ver los pagos mínimos para saldar"
+motivo = "Las personas del viaje se declaran al empezar (reparto nuevo …) y un nombre desconocido da error: hace falta un caso de uso nuevo"
 
 [fase.3]
 estado = "pendiente"
