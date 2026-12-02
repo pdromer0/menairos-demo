@@ -33,3 +33,6 @@ resumen = "Revisada tras el cambio de paquete y sin cambios: un solo hito tras e
 [fase.8]
 estado = "cerrada"
 resumen = "Hito 1 detallado y tres tareas sin críticas: T-01 leer gastos (trip.py, viaje.json con validación y escritura atómica; local), T-02 calcular deudas (ledger.py y settle.py, mínimo exacto por subconjuntos con viajes de prueba y búsqueda exhaustiva; nube), T-03 la orden reparto con su salida, instalación y medición (tras T-01 y T-02); 5 comprobaciones ✅ y 2 👁"
+
+[hito.1]
+aprobado = "2026-12-02"
