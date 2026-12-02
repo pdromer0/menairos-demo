@@ -99,7 +99,18 @@ La decisión y sus alternativas (Rust, Go, Python con bibliotecas de terceros) e
 
 ## Entornos
 
-<!-- Dónde se desarrolla, se prueba y se ejecuta. -->
+- **Desarrollo y pruebas:** por defecto, en sesiones en la nube de Claude Code. Las pruebas trabajan
+  en carpetas temporales con su propio `viaje.json` (vía `--viaje`), así que nunca tocan un viaje
+  real de Pedro.
+- **Uso:** en el portátil de Pedro, con la orden instalada desde una copia local del repo con
+  `uv tool install .`. Para actualizarla, se actualiza la copia y se ejecuta
+  `uv tool install --reinstall .`. No hay servidores ni despliegue.
+- **Medición de los 0,5 s:** en el portátil de Pedro, con la orden instalada y un viaje de prueba de
+  12 personas y 500 gastos en una carpeta temporal.
+- **Repo:** `pdromer0/menairos-demo`, público; lo crea `/preparar-entorno`. Los viajes reales no se
+  suben: `viaje.json` y `viaje.json.tmp` van al `.gitignore`.
+- **Modo de trabajo:** manual por defecto. El agente prepara el plan de cada tarea y Pedro lo aprueba
+  antes de implementarla.
 
 ## Coste
 

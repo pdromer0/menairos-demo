@@ -6,7 +6,11 @@ version = "3.0.0-dev"
 
 [proyecto]
 nombre = "menairos-demo"
-repo = "pendiente/menairos-demo"
+repo = "pdromer0/menairos-demo"
+visibilidad = "publico"
 
 [stack]
 plantillas = ["base", "python-uv"]
+
+[modo]
+defecto = "manual"
