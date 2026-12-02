@@ -9,3 +9,6 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+
+# Temporales sobrantes de la escritura del viaje (.viaje.json.XXXXXXXX.tmp)
+.*.json.*.tmp
