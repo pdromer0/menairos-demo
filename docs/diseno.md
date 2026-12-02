@@ -5,15 +5,86 @@
 
 ## Arquitectura
 
-<!-- Las piezas del sistema y cómo se relacionan; un diagrama si ayuda. -->
+Una sola orden de terminal, `reparto`, sin servidor ni red. Cada invocación lee el fichero del viaje,
+hace su trabajo y, si apunta algo, lo vuelve a escribir entero. Las piezas, de fuera a dentro:
+
+```
+reparto (cli) ──► viaje (almacén: viaje.json)
+      │
+      └──────► cuentas (balance en céntimos) ──► pagos (mínimo exacto)
+```
+
+`cli` es la única pieza que habla con la terminal; `cuentas` y `pagos` son funciones puras sobre
+enteros en céntimos, sin ficheros ni salida, para poder probarlas solas. Módulos en
+`src/reparto/`: `cli.py`, `viaje.py`, `cuentas.py` y `pagos.py`.
 
 ## Componentes
 
-<!-- Un apartado por componente: qué hace, qué expone y de qué depende. -->
+### cli
+
+Define las cuatro órdenes con `argparse`:
+
+| Orden | Caso de uso | Hace |
+| --- | --- | --- |
+| `reparto nuevo NOMBRE…` | CU-01 | Crea el viaje con esas personas (de 2 a 12, sin repetir) y las lista. Si el fichero ya existe, da error y no lo toca. |
+| `reparto apunta QUIEN IMPORTE CONCEPTO…` | CU-02 | Añade el gasto y lo repite como confirmación. |
+| `reparto balance` | CU-03 | Por persona: pagado, le tocaba y saldo (+ le deben, − debe). |
+| `reparto pagos` | CU-04 | Una línea por pago, «Ana paga 12,34 € a Luis», o «Nadie debe nada». |
+
+Todas aceptan `--viaje RUTA` (por defecto, `viaje.json` en la carpeta actual). Los importes se
+escriben con coma o punto decimal y como mucho dos decimales; se muestran con coma y «€». Códigos de
+salida: 0 si va bien, 1 si los datos no son válidos (fichero, persona o importe), con un mensaje que
+dice qué falla, y 2 si la orden está mal escrita (lo da `argparse`). Depende de `viaje`, `cuentas` y
+`pagos`.
+
+### viaje
+
+Lee, valida y escribe el fichero del viaje. Expone `leer(ruta) -> Viaje`, `crear(ruta, personas)` y
+`apuntar(ruta, gasto)`. Al leer comprueba todo lo de §Datos y, si algo falla, lanza un error que dice
+qué (la línea, si el JSON está roto; el número de gasto, si un gasto no es válido). Escribe siempre en
+`viaje.json.tmp` y lo cambia por el original con `os.replace`, para no dejar nunca un fichero a medias.
+Depende solo de la biblioteca estándar.
+
+### cuentas
+
+Calcula el balance: `balance(viaje) -> dict[persona, Saldo]` con lo pagado, lo que le tocaba y el
+saldo, todo en céntimos enteros. Cada gasto se divide a partes iguales entre todas las personas; los
+céntimos que sobran de la división entera se suman a la parte de quien pagó el gasto (10,00 € entre
+3: 333, 333 y 334 céntimos, estos últimos para quien pagó). Por construcción, los saldos suman 0.
+
+### pagos
+
+Calcula el mínimo exacto de pagos: `pagos(saldos) -> list[Pago]`. Con *k* personas de saldo distinto
+de cero, el mínimo es *k* menos el mayor número de grupos disjuntos que se saldan entre sí (suma 0).
+Ese máximo se busca por programación dinámica sobre los subconjuntos (como mucho 2¹² = 4.096); dentro
+de cada grupo se salda casando al que más debe con al que más le deben, lo que da *tamaño − 1* pagos.
+Ante empates manda el orden en que se declararon las personas, así que el resultado es siempre el
+mismo para los mismos datos.
 
 ## Datos
 
-<!-- Qué datos se guardan, dónde y con qué formato. -->
+Un fichero JSON por viaje, `viaje.json` en la carpeta actual salvo que se indique `--viaje RUTA`,
+en UTF-8 y con sangría de dos espacios para que se lea y se edite a mano:
+
+```json
+{
+  "version": 1,
+  "personas": ["Ana", "Luis", "Pedro"],
+  "gastos": [
+    {"quien": "Ana", "importe": "45.00", "concepto": "cena"}
+  ]
+}
+```
+
+- **`version`:** 1; otro valor es un error, para poder cambiar el formato más adelante.
+- **`personas`:** de 2 a 12 nombres no vacíos y sin repetir; «Ana» y «ana» cuentan como el mismo, y
+  se rechaza. El orden es el de declaración y desempata los pagos.
+- **`gastos`:** en el orden en que se apuntaron. `quien` debe estar en `personas`; `importe` es un
+  texto con punto decimal y como mucho dos decimales, mayor que 0 (nunca un número de coma flotante);
+  `concepto` es un texto, que puede estar vacío.
+
+No se guardan los balances ni los pagos: se calculan cada vez. No hay datos personales más allá de
+nombres de pila e importes, y no salen del portátil.
 
 ## Stack
 
@@ -37,4 +108,10 @@ sin servicios externos. No cuenta el tiempo de Pedro ni el coste de la IA.
 
 ## Riesgos
 
-<!-- Cada riesgo, su probabilidad, su impacto y qué se hace si ocurre. -->
+| Riesgo | Probabilidad | Impacto | Qué se hace |
+| --- | --- | --- | --- |
+| El mínimo de pagos sale mal en algún caso (algoritmo sutil) | Media | Alto: rompe la promesa del producto | Pruebas con viajes de solución conocida, comparación con fuerza bruta en viajes pequeños y comprobación de que tras los pagos todos quedan a 0. |
+| Python tarda en arrancar más de 0,5 s en el portátil | Baja | Medio | Prueba de tiempos con 12 personas y 500 gastos; si falla, importar solo lo necesario en cada orden. |
+| Al editar a mano, el fichero queda roto o con datos no válidos | Media | Medio | La orden valida al leer y dice qué falla y dónde, sin escribir nada; la escritura es atómica. |
+| Errores de céntimos al dividir | Baja | Alto | Todo en enteros en céntimos y regla fija de sobrantes; prueba de que los saldos suman 0 en todo viaje. |
+| Falta Python 3.14 o uv en el portátil | Baja | Bajo | Instalarlos una vez con red; lo cubre el hito 0. |
