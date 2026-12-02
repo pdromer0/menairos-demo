@@ -1,0 +1,116 @@
+# Registro de decisiones de una tarea. Formato: decisiones.schema.json.
+# Lo que está en el plan aprobado va con decidido_por: pedro; lo que el agente decidió durante la
+# implementación sin estar en el plan, con decidido_por: agente.
+tarea: "T-04"
+decisiones:
+  - id: T-04-D1
+    decision: >-
+      measure.py expone main(argv=None, clock=time.perf_counter) -> int; el reloj se inyecta para
+      probar 0,4996 y 0,5004 s sin depender de la velocidad del equipo.
+    motivo: >-
+      Criterio de aceptación: una prueba con tiempos simulados de 0,4996 y 0,5004 s, y las pruebas
+      no exigen el límite de 0,5 s.
+    alternativas:
+      - Probar solo una función pura que recibe los tiempos.
+      - Sustituir time.perf_counter con monkeypatch.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-04-D2
+    decision: >-
+      El viaje se escribe directamente como JSON en el formato de viaje.json, sin importar
+      menairos_demo ni lanzar 500 apunta: 12 nombres sintéticos, semilla 20261202, importes de
+      0,01 a 200,00 € y concepto «gasto N».
+    motivo: >-
+      measure.py solo usa la biblioteca estándar y no forma parte del paquete; 500 apunta
+      tardarían unos 25 s.
+    alternativas:
+      - Crear el viaje con reparto nuevo y 500 reparto apunta.
+      - Importar menairos_demo.trip para escribirlo.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-04-D3
+    decision: >-
+      Salida: «Ejecutable: RUTA», una línea por orden («nuevo: t1 t2 t3 t4 t5 · mayor X s») con tres
+      decimales y coma decimal, y la última línea del límite. Cada línea sale al acabar su orden.
+    motivo: >-
+      P1 del plan: la coma decimal es la del resto de la demo, y la línea de cada orden deja ver el
+      avance y lo medido antes de un fallo.
+    alternativas:
+      - Una tabla con columnas alineadas.
+      - Punto decimal.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-04-D4
+    decision: >-
+      Sin argumento, la reparto se busca con shutil.which("reparto", path=CARPETA), con la carpeta
+      de «uv tool dir --bin»; con argumento, esa ruta (absoluta para mostrarla) si es un fichero
+      ejecutable.
+    motivo: >-
+      La spec pide la de uv tool dir --bin y no la del PATH, porque uv run pone delante la del
+      entorno de desarrollo; shutil.which cubre reparto.exe en Windows.
+    alternativas:
+      - Construir CARPETA/reparto a mano.
+      - Buscarla en el PATH.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-04-D5
+    decision: >-
+      Cada muestra prepara su estado antes de leer el reloj: nuevo con TMP/nuevo-K.json, y apunta
+      («Ana 12,34 cena»), balance y pagos sobre una copia recién hecha TMP/ORDEN-K.json. El tiempo
+      va de justo antes a justo después de subprocess.run, con la salida capturada.
+    motivo: >-
+      R-14: cada muestra parte del mismo estado, preparado fuera del tiempo medido. «12,34» pasa
+      por la coma, que es lo que escribe Pedro.
+    alternativas:
+      - Una sola copia por orden.
+      - Mandar la salida a /dev/null en vez de capturarla.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-04-D6
+    decision: >-
+      El límite se compara con max(tiempos) < 0,5 sobre los floats sin redondear; measure.py sale
+      con 0 cumpla o no, con 1 si no encuentra uv o el ejecutable o si una ejecución falla
+      (mensaje «measure: …» por la salida de error) y con 2 en un error de uso de argparse.
+    motivo: >-
+      R-15 y la sección Medición; el 2 de uso, P4 del plan, como reparto.
+    alternativas:
+      - Salir con 1 si alguna pasa de 0,5 s.
+      - Salir con 1 también en los errores de uso.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-04-D7
+    decision: >-
+      Las pruebas cargan scripts/measure.py con importlib y usan un reparto simulado (un script
+      Python que apunta cada llamada en un registro e imita nuevo y apunta); una prueba lenta mide
+      la reparto del entorno de desarrollo sin exigir el límite. pyright comprueba también
+      scripts/.
+    motivo: >-
+      P2 y P3 del plan: el simulado no ve si la orden de verdad acepta el viaje generado, y
+      measure.py queda fuera de src/ pero con tipos comprobados.
+    alternativas:
+      - Solo el simulado.
+      - Dejar scripts/ fuera de pyright.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-04-D8
+    decision: >-
+      El reloj simulado de las pruebas da 0 al empezar cada muestra y su duración exacta al acabar,
+      en lugar de acumular el tiempo.
+    motivo: >-
+      Con el reloj acumulado, 0,5 s salía como 0,5000000000000004 y la versión incorrecta «<=» no
+      hacía fallar la prueba del límite estricto.
+    alternativas:
+      - Usar duraciones exactas en binario (0,5 ya lo es; el error venía de restar).
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Solo cambia un ayudante de las pruebas, no measure.py ni lo que se comprueba; hace que la
+      prueba del límite estricto sea fiable.
