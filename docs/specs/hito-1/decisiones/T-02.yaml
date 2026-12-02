@@ -1,0 +1,80 @@
+# Registro de decisiones de T-02. Formato: decisiones.schema.json.
+# Lo que está en el plan aprobado va con decidido_por: pedro; lo que el agente decidió durante la
+# implementación sin estar en el plan, con decidido_por: agente.
+tarea: "T-02"
+decisiones:
+  - id: T-02-D1
+    decision: "Los ValueError de settle llevan el mensaje en español: «más de 12 personas: N» y «los saldos no suman 0: suman N céntimos»."
+    motivo: "Los mensajes del hito van en español; el código y los nombres, en inglés."
+    alternativas:
+      - "Mensajes en inglés, como el código."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-02-D2
+    decision: "TripLike y ExpenseLike declaran sus miembros como @property de solo lectura, con Sequence[str] y Sequence[ExpenseLike]."
+    motivo: "Así una dataclass frozen con tuple (la forma de trip.Trip y trip.Expense) cumple el Protocol para pyright; un atributo mutable no lo cumpliría."
+    alternativas:
+      - "Atributos simples en el Protocol."
+      - "tuple en lugar de Sequence."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-02-D3
+    decision: "La búsqueda exhaustiva de la prueba es una DFS que pasa todo el saldo de la primera persona con saldo a cada una de signo contrario; se compara con settle en 300 viajes aleatorios de 2 a 6 personas y 300 saldos de ±1000…±3000, con semilla 20261202."
+    motivo: "No comparte nada con la dp de máscaras, y los saldos pequeños hacen que salgan subgrupos de suma 0 a menudo (la prueba exige más de 50)."
+    alternativas:
+      - "Recorrer todas las particiones en grupos de suma 0, que repite la teoría del método."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-02-D4
+    decision: "balances no comprueba que cada payer esté en people: con un viaje sin validar da el KeyError natural."
+    motivo: "La especificación supone un viaje ya validado por trip.load."
+    alternativas:
+      - "Lanzar un ValueError propio."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-02-D5
+    decision: "test_settle.py comprueba listas exactas de pagos en los casos de desempate del camino de vuelta, empates del voraz, «el que más debe paga al que más le deben» y orden final. Cambia lo decidido en R-08."
+    motivo: "La especificación fija un resultado único, y es la lista que Pedro pasa al grupo; sin ellas, varias versiones incorrectas del método pasarían."
+    alternativas:
+      - "Lo de R-08: bastan el mínimo, los saldos a 0 y el orden de la lista."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-02-D6
+    decision: "El límite de 12 cuenta todas las entradas del Mapping, también las de net 0, y se comprueba antes que la suma."
+    motivo: "La especificación habla de personas, no de personas con saldo."
+    alternativas:
+      - "Contar solo las personas con net distinto de 0."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-02-D7
+    decision: "El orden de declaración en settle es el orden de iteración del Mapping, contando a quien tiene net 0; los empates del voraz los gana la menor posición en los dos lados."
+    motivo: "balances devuelve un dict en el orden de declaración, y settle solo recibe ese Mapping."
+    alternativas:
+      - "Pasar a settle la lista de personas aparte."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-02-D8
+    decision: "Un payer que no coincide exactamente con un nombre de people (p. ej. «ana» escrito a mano con «Ana» declarada) no se trata en T-02: queda en Pendiente para T-01."
+    motivo: "Es del almacén: load debe rechazarlo o normalizarlo, para que T-03 nunca vea un KeyError."
+    alternativas:
+      - "Normalizar el nombre en balances."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-02-D9
+    decision: "Se añade el caso −300, −700, +400, +600 a las listas exactas, además del −500, −500, +300, +700 del plan."
+    motivo: "La versión «en cada grupo paga el primer deudor por posición» solo en el lado del deudor pasaba todas las pruebas del plan; este caso la detecta."
+    alternativas:
+      - "Quedarse con el caso del plan, que solo detecta el lado del acreedor."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: "Es una prueba más del mismo criterio aprobado (listas exactas, D5), fácil de quitar y sin cambio de código."
+    agente: "Claude Code (Opus)"
