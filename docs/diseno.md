@@ -16,7 +16,8 @@ reparto (cli) ──► trip (almacén: viaje.json)
 
 `cli` es la única pieza que habla con la terminal; `ledger` y `settle` son funciones puras sobre
 enteros en céntimos, sin ficheros ni salida, para poder probarlas solas. Módulos en
-`src/reparto/`: `cli.py`, `trip.py`, `ledger.py` y `settle.py`. El código va en inglés
+`src/menairos_demo/`, el paquete que genera la plantilla `python-uv`: `cli.py`, `trip.py`,
+`ledger.py` y `settle.py`. La orden se llama `reparto` (`[project.scripts]` en `pyproject.toml`). El código va en inglés
 (`idioma_codigo = "en"`); las órdenes, los mensajes y las claves de `viaje.json`, en español.
 
 ## Componentes

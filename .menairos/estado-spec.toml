@@ -1,6 +1,6 @@
 # Lo escribe «menairos spec»: no se edita a mano.
 version = 1
-fase_actual = 5
+fase_actual = 6
 
 [fase.1]
 estado = "cerrada"
@@ -19,9 +19,8 @@ estado = "cerrada"
 resumen = "Python 3.14 + uv con las plantillas base y python-uv, solo biblioteca estándar en ejecución (argparse; cálculo exacto al céntimo, a fijar en fase 5) (ADR 0001); 0 € en licencias, servicios y alojamiento, sin contar el tiempo de Pedro ni la IA"
 
 [fase.5]
-estado = "pendiente"
-resumen_previo = "Orden reparto con cuatro módulos en inglés (cli, trip, ledger, settle); órdenes nuevo/apunta/balance/pagos y --viaje; viaje.json en español (version 1, 2 a 12 personas sin repetir ignorando mayúsculas, importes en texto con dos decimales) con escritura atómica; céntimos enteros y sobrantes para quien pagó; mínimo exacto por programación dinámica sobre subconjuntos; cinco riesgos con su respuesta"
-motivo = "El paquete es src/menairos_demo/, el que genera la plantilla python-uv, no src/reparto/; la orden sigue siendo reparto"
+estado = "cerrada"
+resumen = "Orden reparto con cuatro módulos en inglés (cli, trip, ledger, settle) en el paquete menairos_demo de la plantilla; órdenes nuevo/apunta/balance/pagos y --viaje; viaje.json en español (version 1, 2 a 12 personas sin repetir ignorando mayúsculas, importes en texto con dos decimales) con escritura atómica; céntimos enteros y sobrantes para quien pagó; mínimo exacto por programación dinámica sobre subconjuntos; cinco riesgos con su respuesta"
 
 [fase.6]
 estado = "a_revisar"
