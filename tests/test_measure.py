@@ -91,15 +91,12 @@ def calls(tmp_path: Path) -> list[dict[str, Any]]:
 
 
 def ticking(durations: Iterator[float]) -> Callable[[], float]:
-    """Un reloj que avanza durations[i] entre cada pareja de lecturas."""
-    now = [0.0]
+    """Un reloj que da 0 al empezar cada muestra y su duración exacta al acabar."""
     started = [False]
 
     def clock() -> float:
-        if started[0]:
-            now[0] += next(durations)
         started[0] = not started[0]
-        return now[0]
+        return 0.0 if started[0] else next(durations)
 
     return clock
 
