@@ -1,6 +1,7 @@
 """The reparto command: the only module that talks to the terminal."""
 
 import argparse
+import os
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -29,8 +30,13 @@ def main(argv: list[str] | None = None) -> int:
     except TripError as exc:
         print(f"reparto: {exc}", file=sys.stderr)
         return 1
-    for line in lines:
-        print(line)
+    try:
+        for line in lines:
+            print(line)
+        sys.stdout.flush()
+    except BrokenPipeError:  # the reader stopped early (reparto pagos | head -0)
+        # Point stdout at devnull so the flush at exit does not fail again.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
     return 0
 
 
@@ -83,7 +89,9 @@ def _payments(args: argparse.Namespace) -> list[str]:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="reparto", description="Lleva las cuentas de un viaje."
+        prog="reparto",
+        description="Lleva las cuentas de un viaje.",
+        allow_abbrev=False,
     )
     parser.add_argument(
         "--viaje", default=DEFAULT_TRIP, metavar="RUTA", help=_TRIP_HELP
@@ -95,7 +103,9 @@ def _parser() -> argparse.ArgumentParser:
     def command(
         name: str, help_text: str, run: Callable[[argparse.Namespace], list[str]]
     ) -> argparse.ArgumentParser:
-        sub = commands.add_parser(name, help=help_text, description=help_text)
+        sub = commands.add_parser(
+            name, help=help_text, description=help_text, allow_abbrev=False
+        )
         # SUPPRESS: without --viaje after the command, the main parser's value stays.
         sub.add_argument(
             "--viaje", default=argparse.SUPPRESS, metavar="RUTA", help=_TRIP_HELP

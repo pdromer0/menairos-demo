@@ -129,3 +129,34 @@ decisiones:
     por_que_no_escalo: >-
       Solo afecta a cómo localiza la prueba la orden del entorno; no cambia el código ni lo que se
       comprueba, y se cambia en una línea.
+  - id: T-03-D11
+    decision: >-
+      Si quien lee la salida cierra la tubería antes de tiempo (reparto pagos | head -0), main
+      captura BrokenPipeError, apunta stdout a /dev/null y sale con 0, sin traza.
+    motivo: >-
+      Hallazgo de /code-review: Python mostraba «Exception ignored … BrokenPipeError» y salía con
+      120. La orden ya hizo su trabajo; dejar de leer es cosa de quien lee.
+    alternativas:
+      - Salir con 1, como en el ejemplo de la documentación de Python.
+      - Dejarlo como está.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      No cambia ninguna salida ni código de la especificación; son cuatro líneas en main, con su
+      prueba.
+  - id: T-03-D12
+    decision: >-
+      Los analizadores se crean con allow_abbrev=False: --via ya no se toma por --viaje (sale con
+      2). Una palabra del concepto que empiece por «-» se pasa tras «--».
+    motivo: >-
+      Hallazgo de /code-review: «reparto apunta Ana 10 cena --via x.json» leía x.json. Con un
+      importe, más vale un error de uso que escribir en otro viaje.
+    alternativas:
+      - Tomar el concepto con nargs=argparse.REMAINDER, que impediría --viaje tras el concepto.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Solo rechaza abreviaturas que la especificación no prevé; --viaje sigue igual antes y
+      después de la orden.

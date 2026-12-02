@@ -1,6 +1,8 @@
 """Pruebas de la orden reparto (T-03): formato, --viaje, códigos e instalación."""
 
 import json
+import os
+import shutil
 import subprocess
 import sysconfig
 import tomllib
@@ -165,7 +167,7 @@ def test_apunta_une_el_concepto_y_usa_el_nombre_declarado(
     ]
 
 
-@pytest.mark.parametrize("amount", ["4,5,0", "-3", "0", "1.234,56", "abc"])
+@pytest.mark.parametrize("amount", ["4,5,0", "-3", "-3,5", "0", "1.234,56", "abc"])
 def test_importe_mal_escrito_sin_ruta(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], amount: str
 ) -> None:
@@ -282,16 +284,26 @@ def test_ayuda_sale_con_0(capsys: pytest.CaptureFixture[str]) -> None:
         assert word in out
 
 
+def test_las_opciones_no_se_abrevian(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert run(capsys, "nuevo", "Ana", "Luis")[0] == 0
+    assert run(capsys, "--via", "otro.json", "balance")[0] == 2
+    assert run(capsys, "apunta", "Ana", "10", "cena", "--via", "x.json")[0] == 2
+    assert not (tmp_path / "otro.json").exists() and not (tmp_path / "x.json").exists()
+
+
 # La orden instalada en el entorno del proyecto
 
 
 def test_la_orden_del_entorno_funciona(tmp_path: Path) -> None:
-    reparto = Path(sysconfig.get_path("scripts")) / "reparto"
-    assert reparto.is_file(), "reparto no está en el entorno: ¿falta [project.scripts]?"
+    reparto = shutil.which("reparto", path=sysconfig.get_path("scripts"))
+    assert reparto, "reparto no está en el entorno: ¿falta [project.scripts]?"
 
     def shell(*argv: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [str(reparto), *argv],
+            [reparto, *argv],
             cwd=tmp_path,
             capture_output=True,
             encoding="utf-8",
@@ -330,3 +342,27 @@ def test_pyproject_declara_la_orden_sin_dependencias() -> None:
         "requires": ["uv_build>=0.13.10,<0.14.0"],
         "build-backend": "uv_build",
     }
+
+
+def test_salida_cortada_sin_traza(tmp_path: Path) -> None:
+    """Con la tubería ya cerrada (reparto pagos | head -0), sale con 0 y sin traza."""
+    reparto = shutil.which("reparto", path=sysconfig.get_path("scripts"))
+    assert reparto
+    subprocess.run(
+        [reparto, "nuevo", "Ana", "Luis"], cwd=tmp_path, check=True, capture_output=True
+    )
+    read_end, write_end = os.pipe()
+    os.close(read_end)
+    try:
+        result = subprocess.run(
+            [reparto, "balance"],
+            cwd=tmp_path,
+            stdout=write_end,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",
+            check=False,
+            timeout=30,
+        )
+    finally:
+        os.close(write_end)
+    assert (result.returncode, result.stderr) == (0, "")
