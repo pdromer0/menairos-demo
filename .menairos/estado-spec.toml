@@ -1,6 +1,6 @@
 # Lo escribe «menairos spec»: no se edita a mano.
 version = 1
-fase_actual = 7
+fase_actual = 8
 
 [fase.1]
 estado = "cerrada"
@@ -27,9 +27,8 @@ estado = "cerrada"
 resumen = "Revisada tras el cambio de paquete y sin cambios: desarrollo y pruebas en la nube con carpetas temporales; uso en el portátil de Pedro con uv tool install .; medición de 0,5 s allí con un viaje de prueba; repo público pdromer0/menairos-demo con viaje.json en .gitignore; modo manual"
 
 [fase.7]
-estado = "a_revisar"
-resumen = "Un solo hito tras el 0: Hito 1 «La orden reparto» con CU-01 a CU-04 (pagos como bloque más delicado, almacén, cuentas, orden y medición); demo con 5 ✅ (nuevo, apunta, balance, pagos, fichero roto) y 2 👁 (viaje real y medición de 0,5 s en el portátil)"
-por = [5]
+estado = "cerrada"
+resumen = "Revisada tras el cambio de paquete y sin cambios: un solo hito tras el 0, Hito 1 «La orden reparto» con CU-01 a CU-04 (pagos como bloque más delicado, almacén, cuentas, orden y medición); demo con 5 ✅ y 2 👁 (viaje real y medición de 0,5 s en el portátil)"
 
 [fase.8]
 estado = "pendiente"
