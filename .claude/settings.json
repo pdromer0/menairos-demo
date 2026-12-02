@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(git push *--force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main)",
+      "Bash(git push *:main *)",
+      "Bash(git push *--no-verify*)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *repos/*/merges*)",
+      "Bash(gh api *DELETE*)",
+      "Bash(gh repo delete *)"
+    ],
+    "ask": [
+      "Bash(*menairos cierre *--aprobar*)"
+    ],
+    "allow": [
+      "Bash(scripts/n1.sh *)",
+      "Bash(scripts/n2.sh *)",
+      "Bash(scripts/n3.sh *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git push *)",
+      "Bash(uv run *)",
+      "Bash(uv sync *)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "menairos": {
+      "source": {
+        "source": "github",
+        "repo": "pdromer0/menairos"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "menairos@menairos": true
+  }
+}
