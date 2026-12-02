@@ -4,11 +4,21 @@
 
 ## Visión
 
-<!-- Qué es el producto y qué cambia para quien lo usa, en pocas líneas. -->
+**reparto** es una orden de terminal que lee los gastos de un viaje entre amigos (quién pagó qué) y
+dice quién paga a quién para quedar en paz, con el menor número de pagos posible. Quien lleva las
+cuentas del viaje deja de hacer el cálculo a mano: apunta los gastos, ejecuta la orden y pasa al
+grupo la lista de pagos.
+
+Es, además, un proyecto de prueba de Menairos: se elige pequeño y comprobable para recorrer el flujo
+completo, no para competir con otras herramientas.
 
 ## Problema
 
-<!-- Qué problema resuelve y cómo se resuelve hoy. -->
+Al acabar un viaje hay que saldar cuentas: cada uno ha pagado cosas distintas y nadie sabe cuánto
+debe ni a quién. Hoy lo hace a mano o en una hoja de cálculo quien lleva las cuentas: suma lo que
+pagó cada uno, calcula cuánto le toca a cada uno y reparte las diferencias. Así salen más transferencias de
+las necesarias (pagos cruzados del tipo «A paga a B y B paga a C»), y es fácil equivocarse al sumar
+o al cuadrar.
 
 ## Usuarios
 

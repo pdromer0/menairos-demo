@@ -1,9 +1,10 @@
 # Lo escribe «menairos spec»: no se edita a mano.
 version = 1
-fase_actual = 1
+fase_actual = 2
 
 [fase.1]
-estado = "pendiente"
+estado = "cerrada"
+resumen = "reparto: orden de terminal para quien lleva las cuentas de un viaje entre amigos; lee los gastos y dice quién paga a quién con el menor número de pagos; hoy se hace a mano o en hoja de cálculo; proyecto de prueba de Menairos"
 
 [fase.2]
 estado = "pendiente"
