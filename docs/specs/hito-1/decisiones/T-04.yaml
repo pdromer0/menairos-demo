@@ -133,3 +133,15 @@ decisiones:
     por_que_no_escalo: >-
       Solo cubren errores que la spec ya dice cómo tratar (código 1 y motivo) y no cambian ninguna
       salida ni ningún código de lo que funciona.
+  - id: T-04-D10
+    decision: >-
+      El primer paso 👁 (R-17) se da por bueno con un viaje inventado pero creíble de 4 personas y
+      8 gastos, fuera del repo y con --viaje, en lugar de un viaje con datos reales.
+    motivo: >-
+      Lo decide Pedro al revisar el PR: menairos-demo es un proyecto de prueba del método. La lista
+      de pagos le vale.
+    alternativas:
+      - Repetir el paso con un viaje real antes de fusionar.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro

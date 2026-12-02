@@ -495,7 +495,7 @@ En local (WSL), con Claude Code (Sonnet 5.5, esfuerzo high), en modo manual. Pla
 - `tests/test_measure.py`: un `reparto` simulado en Python, que apunta cada llamada en un registro,
   otro en `sh` para las pruebas del reloj, y una prueba `slow` con la `reparto` del `.venv`.
 - `pyproject.toml`: pyright también comprueba `scripts/`.
-- `docs/specs/hito-1/decisiones/T-04.yaml`: 9 decisiones (7 de Pedro, 2 del agente).
+- `docs/specs/hito-1/decisiones/T-04.yaml`: 10 decisiones (8 de Pedro, 2 del agente).
 
 **Decisiones del diff**
 
@@ -513,8 +513,13 @@ En local (WSL), con Claude Code (Sonnet 5.5, esfuerzo high), en modo manual. Pla
 
 **Validación funcional (👁, en el portátil de Pedro)**
 
-- Viaje real con la `reparto` instalada desde esta rama: *pendiente del OK de Pedro*.
-- `scripts/measure.py` con la `reparto` instalada: *pendiente; mayor tiempo de cada orden*.
+Con la `reparto` instalada desde esta rama con `uv tool install --reinstall .`:
+
+- Viaje: OK de Pedro a la lista de `pagos`. **Desviación aceptada por Pedro** (T-04-D10): se hizo
+  con un viaje inventado pero creíble (4 personas, 8 gastos), no con datos reales, fuera del repo y
+  con `--viaje`; es un proyecto de prueba del método.
+- `scripts/measure.py` (`Ejecutable: /home/pedro/.local/bin/reparto`): OK de Pedro, `Todas por
+  debajo de 0,5 s`. Mayor de cada orden: nuevo 0,063; apunta 0,062; balance 0,056; pagos 0,059 s.
 
 **Versiones incorrectas**
 
@@ -536,4 +541,5 @@ cuenta» que no lo comprobaba.
 
 **Pendiente**
 
-- Los dos pasos 👁, que Pedro hace en el PR antes de fusionarlo (R-17).
+- El 👁 del viaje con datos reales queda sin hacer (T-04-D10): si se quiere, se repite con un
+  viaje real fuera del repo, con el mismo `--viaje`.
