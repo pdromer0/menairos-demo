@@ -355,3 +355,64 @@ lista en un mensaje (sin efecto).
   spec lo exige; si hace falta, otra forma de publicar en exclusiva.
 - Claves repetidas en el JSON (la última gana en silencio) y nombres en Unicode NFC/NFD: fuera de
   la tabla; para decidir en un hito posterior.
+
+### T-02 — Calcular deudas: balance en céntimos y mínimo exacto de pagos
+
+*Hecha el 2026-12-02.*
+
+En la nube, con Claude Code (Opus, esfuerzo high), en modo manual. Tarea crítica: el plan lo revisó
+el subagente `menairos:revisor-plan` con contexto limpio (sin bloqueantes; añadió el caso «el que
+más debe paga al que más le deben» y las preguntas de R-08 y del `payer` sin normalizar).
+
+**Qué se hizo**
+
+- `src/menairos_demo/ledger.py`: `TripLike`/`ExpenseLike` (`Protocol` de solo lectura), `Balance` y
+  `balances`, con el sobrante de cada gasto para quien pagó.
+- `src/menairos_demo/settle.py`: `Payment` y `settle`, con la dp sobre máscaras, el camino de vuelta
+  por el mayor índice, el voraz por grupo y el orden final; `ValueError` con más de 12 personas o si
+  los saldos no suman 0.
+- `tests/test_ledger.py`, `tests/test_settle.py` y `tests/test_calculo_aislado.py`.
+
+**Decisiones del diff**
+
+- Mensajes de `ValueError` en español (T-02-D1); `Protocol` con `@property` y `Sequence` (T-02-D2).
+- Búsqueda exhaustiva DFS en la prueba, 300 + 300 casos con semilla 20261202 (T-02-D3).
+- `balances` no valida el viaje (T-02-D4); el límite de 12 cuenta también los saldos a 0 (T-02-D6);
+  posiciones = orden del `Mapping` (T-02-D7).
+- Listas exactas de pagos, que cambian lo decidido en R-08 (T-02-D5), con un caso más del lado del
+  deudor (T-02-D9, del agente).
+
+**Medidas**
+
+- 44 pruebas en 0,21 s; 172 líneas de código y 488 de pruebas.
+- `settle` con 12 personas sin subgrupos de suma 0 (el peor caso, 11 pagos): 5,8 ms.
+- En los 300 saldos pequeños, la prueba exige más de 50 casos con subgrupos de suma 0.
+
+**Versiones incorrectas**
+
+Cada una se aplicó, falló y se deshizo:
+
+- El sobrante a la primera o a la última persona: `test_reparto_de_1000_entre_3` y
+  `test_sobrantes_de_varios_gastos`.
+- Sin el sobrante: `test_los_net_suman_cero` y las de valores exactos.
+- `balances` solo con quien pagó: `test_una_entrada_por_persona_en_orden` y otras 9.
+- `settle` sin agrupar: la tabla (`agrupar`, 4 pagos) y la exhaustiva con subgrupos.
+- Camino de vuelta por el menor índice: lista `camino-de-vuelta`.
+- Empate del deudor para el último: lista `el-que-mas-debe`; del acreedor: `empates-del-voraz`.
+- Sin el orden final: lista `orden-final` y 11 pruebas más.
+- Sin el límite de 12 o sin comprobar la suma: sus pruebas de `ValueError`.
+- En cada grupo, primero por posición: solo el deudor, lista `el-que-mas-debe-paga-primero`; solo el
+  acreedor o los dos, lista `el-que-mas-debe`.
+- Un `print`, `import os` o `__import__` en el cálculo: `test_calculo_aislado.py`.
+
+**Revisión**
+
+`/code-review high`: 4 hallazgos menores. Faltaban el anexo y el Pendiente de T-02-D8 (esta entrada).
+La prueba de aislamiento ahora también rechaza `__import__`, `eval`, `exec` y `__builtins__`, y el
+docstring de `balances` dice qué supone de un viaje validado.
+
+**Pendiente**
+
+- Un `"quien"` que solo coincide sin distinguir mayúsculas (`"ana"` con `"Ana"` declarada),
+  escrito a mano en `viaje.json`: resuelto en T-01 (T-01-D1), porque `load` devuelve el nombre
+  declarado, así que `balances` nunca recibe un `payer` que no esté en `people` (T-02-D8).
