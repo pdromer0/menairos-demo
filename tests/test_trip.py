@@ -2,13 +2,15 @@
 
 import copy
 import json
+import os
 import random
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from menairos_demo.trip import Expense, Trip, TripError, load, parse_amount
+from menairos_demo.trip import Expense, Trip, TripError, create, load, parse_amount
 
 # Un viaje válido, base de los casos que lo estropean.
 VALID: dict[str, Any] = {
@@ -29,6 +31,17 @@ def valid() -> dict[str, Any]:
 def write_json(path: Path, data: object) -> Path:
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return path
+
+
+def leftovers(folder: Path) -> list[str]:
+    """Los temporales del viaje que quedan en la carpeta."""
+    return sorted(
+        name for name in os.listdir(folder) if name.startswith(".viaje.json.")
+    )
+
+
+def fail(*args: object, **kwargs: object) -> Any:
+    raise OSError(5, "Input/output error")
 
 
 def load_error(path: Path) -> str:
@@ -343,3 +356,180 @@ def test_load_de_un_fichero_que_no_es_utf8(tmp_path: Path) -> None:
     path = tmp_path / "viaje.json"
     path.write_bytes('{"version": 1, "personas": ["Begoña"]}'.encode("latin-1"))
     assert load_error(path) == f"{path}: no se puede leer"
+
+
+# --- create ---------------------------------------------------------------------
+
+NEW_TRIP = """{
+  "version": 1,
+  "personas": [
+    "Ana",
+    "Luis",
+    "Begoña"
+  ],
+  "gastos": []
+}
+"""
+
+
+def test_create_escribe_el_viaje_sin_gastos(tmp_path: Path) -> None:
+    path = tmp_path / "viaje.json"
+    trip = create(path, ["Ana", "Luis", "Begoña"])
+    assert trip == Trip(people=("Ana", "Luis", "Begoña"), expenses=())
+    assert path.read_text(encoding="utf-8") == NEW_TRIP
+    assert load(path) == trip
+    assert leftovers(tmp_path) == []
+
+
+def test_create_quita_los_espacios_de_los_nombres(tmp_path: Path) -> None:
+    path = tmp_path / "viaje.json"
+    assert create(path, [" Ana ", "Luis"]).people == ("Ana", "Luis")
+    assert load(path).people == ("Ana", "Luis")
+
+
+def test_create_no_toca_un_fichero_que_ya_existe(tmp_path: Path) -> None:
+    path = tmp_path / "viaje.json"
+    path.write_text("roto a mano")
+    with pytest.raises(TripError) as error:
+        create(path, ["Ana", "Luis"])
+    assert str(error.value) == f"{path}: ya existe; no se toca"
+    assert path.read_text() == "roto a mano"
+    assert leftovers(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("people", "message"),
+    [
+        (["Ana"], ": un viaje tiene de 2 a 12 personas"),
+        ([], ": un viaje tiene de 2 a 12 personas"),
+        ([f"P{n}" for n in range(13)], ": un viaje tiene de 2 a 12 personas"),
+        (["Ana", ""], ": nombre vacío"),
+        (["Ana", "  "], ": nombre vacío"),
+        (["Ana", "Luis", "ANA"], ": «ANA» está repetido"),
+        ([" Ana ", "ana"], ": «ana» está repetido"),
+        (["Ana", 3], ", persona 2: el nombre debe ser un texto"),
+    ],
+)
+def test_create_rechaza_personas_no_validas_sin_crear_el_fichero(
+    tmp_path: Path, people: list[Any], message: str
+) -> None:
+    path = tmp_path / "viaje.json"
+    with pytest.raises(TripError) as error:
+        create(path, people)
+    assert str(error.value) == f"{path}{message}"
+    assert os.listdir(tmp_path) == []
+
+
+def test_create_acepta_de_2_a_12_personas(tmp_path: Path) -> None:
+    assert len(create(tmp_path / "dos.json", ["Ana", "Luis"]).people) == 2
+    twelve = [f"P{n}" for n in range(12)]
+    assert create(tmp_path / "doce.json", twelve).people == tuple(twelve)
+
+
+def test_create_usa_un_temporal_de_mkstemp_y_publica_con_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[tuple[str, object]] = []
+    real_mkstemp, real_link = tempfile.mkstemp, os.link
+
+    def spy_mkstemp(**kwargs: Any) -> tuple[int, str]:
+        calls.append(("mkstemp", kwargs))
+        return real_mkstemp(**kwargs)
+
+    def spy_link(src: str, dst: Path) -> None:
+        calls.append(("link", (Path(src).parent, Path(dst))))
+        real_link(src, dst)
+
+    monkeypatch.setattr(tempfile, "mkstemp", spy_mkstemp)
+    monkeypatch.setattr(os, "link", spy_link)
+    path = tmp_path / "viaje.json"
+    create(path, ["Ana", "Luis"])
+    assert calls == [
+        ("mkstemp", {"dir": tmp_path, "prefix": ".viaje.json.", "suffix": ".tmp"}),
+        ("link", (tmp_path, path)),
+    ]
+
+
+def test_create_si_falla_al_publicar_no_deja_nada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(os, "link", fail)
+    path = tmp_path / "viaje.json"
+    with pytest.raises(TripError) as error:
+        create(path, ["Ana", "Luis"])
+    assert str(error.value) == f"{path}: no se puede escribir"
+    assert os.listdir(tmp_path) == []
+
+
+def test_create_si_falla_al_escribir_el_temporal_no_deja_nada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(os, "fsync", fail)
+    path = tmp_path / "viaje.json"
+    with pytest.raises(TripError) as error:
+        create(path, ["Ana", "Luis"])
+    assert str(error.value) == f"{path}: no se puede escribir"
+    assert os.listdir(tmp_path) == []
+
+
+def test_create_si_el_destino_aparece_antes_de_publicar_no_lo_toca(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "viaje.json"
+    old_tmp = tmp_path / "viaje.json.tmp"
+    old_tmp.write_text("de antes")
+    real_link = os.link
+
+    def intruder_first(src: str, dst: Path) -> None:
+        Path(dst).write_text("intruso")
+        real_link(src, dst)
+
+    monkeypatch.setattr(os, "link", intruder_first)
+    with pytest.raises(TripError) as error:
+        create(path, ["Ana", "Luis"])
+    assert str(error.value) == f"{path}: ya existe; no se toca"
+    assert path.read_text() == "intruso"
+    assert old_tmp.read_text() == "de antes"
+    assert leftovers(tmp_path) == []
+
+
+def test_create_deja_intacto_un_viaje_json_tmp_previo(tmp_path: Path) -> None:
+    old_tmp = tmp_path / "viaje.json.tmp"
+    old_tmp.write_text("de antes")
+    create(tmp_path / "viaje.json", ["Ana", "Luis"])
+    assert old_tmp.read_text() == "de antes"
+
+
+def test_create_termina_bien_si_solo_falla_borrar_el_temporal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(os, "unlink", fail)
+    path = tmp_path / "viaje.json"
+    trip = create(path, ["Ana", "Luis"])
+    monkeypatch.undo()
+    assert load(path) == trip
+    assert len(leftovers(tmp_path)) == 1
+    assert leftovers(tmp_path)[0].endswith(".tmp")
+
+
+def test_create_con_una_carpeta_en_lugar_del_fichero(tmp_path: Path) -> None:
+    path = tmp_path / "viaje.json"
+    path.mkdir()
+    with pytest.raises(TripError) as error:
+        create(path, ["Ana", "Luis"])
+    assert str(error.value) == f"{path}: es una carpeta"
+    assert os.listdir(path) == []
+
+
+def test_create_sin_permiso_de_escritura(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def denied(*args: object, **kwargs: object) -> Any:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(tempfile, "mkstemp", denied)
+    path = tmp_path / "viaje.json"
+    with pytest.raises(TripError) as error:
+        create(path, ["Ana", "Luis"])
+    assert str(error.value) == f"{path}: no hay permiso"
+    assert os.listdir(tmp_path) == []

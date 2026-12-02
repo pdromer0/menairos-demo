@@ -1,8 +1,10 @@
 """Trip storage: the only module that reads and writes the trip file (viaje.json)."""
 
 import json
+import os
 import re
-from collections.abc import Sequence
+import tempfile
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -67,6 +69,20 @@ def parse_amount(text: str) -> int:
 def load(path: Path) -> Trip:
     """Read and validate the trip at path."""
     return _validate(path, _decode(path, _read_text(path)))
+
+
+def create(path: Path, people: Sequence[str]) -> Trip:
+    """Create a trip with these people and no expenses; never touch an existing file."""
+    trip = Trip(people=_check_people(path, people), expenses=())
+    if path.is_dir():
+        raise _error(path, "es una carpeta")
+    if path.exists() or path.is_symlink():
+        raise _error(path, "ya existe; no se toca")
+    # os.link fails if the file appeared since the check above: nothing is overwritten.
+    temp = _write(path, _to_json(trip), os.link)
+    # Already published: if removing the temporary file fails, it is left behind.
+    _remove_quietly(temp)
+    return trip
 
 
 def _error(path: Path, reason: str, where: str | None = None) -> TripError:
@@ -203,3 +219,68 @@ def _validate(path: Path, data: object) -> Trip:
             for number, raw in enumerate(expenses, 1)
         ),
     )
+
+
+def _format_cents(cents: int) -> str:
+    return f"{cents // 100}.{cents % 100:02d}"
+
+
+def _to_json(trip: Trip) -> str:
+    data = {
+        "version": 1,
+        "personas": list(trip.people),
+        "gastos": [
+            {
+                "quien": expense.payer,
+                "importe": _format_cents(expense.cents),
+                "concepto": expense.concept,
+            }
+            for expense in trip.expenses
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def _write_error(path: Path, exc: Exception) -> TripError:
+    if isinstance(exc, FileExistsError):
+        return _error(path, "ya existe; no se toca")
+    if isinstance(exc, IsADirectoryError):
+        return _error(path, "es una carpeta")
+    if isinstance(exc, PermissionError):
+        return _error(path, "no hay permiso")
+    return _error(path, "no se puede escribir")
+
+
+def _remove_quietly(name: str) -> None:
+    try:
+        os.unlink(name)
+    except OSError:
+        pass
+
+
+def _write(path: Path, text: str, publish: Callable[[str, Path], None]) -> str:
+    """Write text to a new temporary file next to path and publish it there.
+
+    The temporary file is created with mkstemp, so no existing file is ever opened or
+    truncated. If anything fails, the temporary file is removed, path is left as it
+    was and TripError is raised. Returns the name of the temporary file.
+    """
+    try:
+        fd, temp = tempfile.mkstemp(
+            dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
+        )
+    except OSError as exc:
+        raise _write_error(path, exc) from exc
+    try:
+        with open(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        publish(temp, path)
+    except (OSError, UnicodeError) as exc:
+        _remove_quietly(temp)
+        raise _write_error(path, exc) from exc
+    except BaseException:
+        _remove_quietly(temp)
+        raise
+    return temp
