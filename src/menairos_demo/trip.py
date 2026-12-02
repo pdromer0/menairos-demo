@@ -73,6 +73,8 @@ def load(path: Path) -> Trip:
 
 def create(path: Path, people: Sequence[str]) -> Trip:
     """Create a trip with these people and no expenses; never touch an existing file."""
+    if isinstance(people, str):  # a str is a Sequence[str] of letters
+        raise _error(path, "«personas» debe ser una lista")
     trip = Trip(people=_check_people(path, people), expenses=())
     if path.is_dir():
         raise _error(path, "es una carpeta")
@@ -208,7 +210,7 @@ def _check_expense(
         raise _error(path, "«quien» debe ser un texto", where)
     declared = _find_person(people, payer)
     if declared is None:
-        raise _error(path, f"«{payer}» no es del viaje", where)
+        raise _error(path, f"«{payer.strip()}» no es del viaje", where)
     if isinstance(amount, str):
         cents, shown = _to_cents(amount, _FILE_AMOUNT), amount
     else:

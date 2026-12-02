@@ -86,7 +86,9 @@ decisiones:
       con flush y os.fsync antes de publicar. Las listas quedan en varias líneas.
     motivo: >-
       Es la regla de la especificación («sangría de dos espacios»); el ejemplo más compacto de
-      diseno.md es ilustrativo. fsync evita publicar un fichero vacío si se va la luz.
+      diseno.md es ilustrativo. El fsync del temporal evita que, si se va la luz, se publique
+      un fichero vacío o a medias; no se hace fsync de la carpeta, así que tras un corte el
+      viaje puede volver a la versión anterior, pero nunca queda roto.
     alternativas:
       - Imitar a mano el formato compacto del ejemplo de diseno.md.
     reversibilidad: reversible
@@ -149,4 +151,20 @@ decisiones:
     por_que_no_escalo: >-
       Es consecuencia directa de la especificación y de T-01-D1/D2; no hay alternativa sencilla
       que la cumpla.
+    agente: claude-sonnet-5-5
+  - id: T-01-D12
+    decision: >-
+      create rechaza que «people» sea un texto en vez de una lista, con ««personas» debe ser una
+      lista», y los errores de «quien» muestran el nombre sin espacios exteriores, en load y en
+      add_expense.
+    motivo: >-
+      Hallazgos de /code-review: un str es una Sequence[str] y create("Luis") creaba un viaje con
+      las letras; y el mismo nombre se mostraba de dos formas según de dónde viniera.
+    alternativas:
+      - Dejar el tipo de «people» a cargo de pyright y mostrar «quien» tal como está escrito.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Corrigen un fallo y una incoherencia sin cambiar ningún comportamiento de la especificación.
     agente: claude-sonnet-5-5

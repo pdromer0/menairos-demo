@@ -191,6 +191,7 @@ TABLE = [
     ("data['gastos'][2] = ['Ana', '3']", ", gasto 3: debe ser un objeto"),
     ("data['gastos'][2]['quien'] = 7", ", gasto 3: «quien» debe ser un texto"),
     ("data['gastos'][2]['quien'] = 'Marta'", ", gasto 3: «Marta» no es del viaje"),
+    ("data['gastos'][2]['quien'] = ' Marta '", ", gasto 3: «Marta» no es del viaje"),
     ("data['gastos'][2]['importe'] = '45,50'", ", gasto 3: importe no válido «45,50»"),
     ("data['gastos'][2]['importe'] = '0.00'", ", gasto 3: importe no válido «0.00»"),
     ("data['gastos'][2]['importe'] = '-3'", ", gasto 3: importe no válido «-3»"),
@@ -416,6 +417,7 @@ def test_create_no_toca_un_fichero_que_ya_existe(tmp_path: Path) -> None:
         (["Ana", "Luis", "ANA"], ": «ANA» está repetido"),
         ([" Ana ", "ana"], ": «ana» está repetido"),
         (["Ana", 3], ", persona 2: el nombre debe ser un texto"),
+        ("Luis", ": «personas» debe ser una lista"),
     ],
 )
 def test_create_rechaza_personas_no_validas_sin_crear_el_fichero(
