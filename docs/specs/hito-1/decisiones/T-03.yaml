@@ -1,0 +1,162 @@
+# Registro de decisiones de una tarea. Formato: decisiones.schema.json.
+# Lo que está en el plan aprobado va con decidido_por: pedro; lo que el agente decidió durante la
+# implementación sin estar en el plan, con decidido_por: agente.
+tarea: "T-03"
+decisiones:
+  - id: T-03-D1
+    decision: >-
+      Los textos fijos de argparse («usage:», «error: the following arguments are required»,
+      «invalid choice») se quedan como los da Python; la ayuda, los títulos y los metavar propios
+      (QUIEN, IMPORTE, CONCEPTO, NOMBRE, RUTA, ORDEN) van en español.
+    motivo: >-
+      P1 del plan: la especificación dice que el uso «lo da argparse», y traducir sus textos exige
+      tocar gettext o reescribir sus errores.
+    alternativas:
+      - Traducir los textos de argparse con un catálogo de gettext propio.
+      - Sobrescribir ArgumentParser.error con mensajes propios.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D2
+    decision: >-
+      main captura el SystemExit de parse_args y devuelve su código (2 en errores de uso, 0 con
+      --help); solo se captura TripError al ejecutar la orden, y cualquier otra excepción se deja
+      ver.
+    motivo: >-
+      La firma de main dice que devuelve el código de salida. Con un viaje validado, settle no
+      puede dar ValueError: otra excepción sería un fallo de programa.
+    alternativas:
+      - Dejar salir el SystemExit de argparse.
+      - Capturar Exception y mostrarla como «reparto:».
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D3
+    decision: >-
+      Cada orden es una función que devuelve sus líneas y main solo las imprime si no hubo
+      TripError, así la salida estándar queda vacía con cualquier error.
+    motivo: >-
+      Criterio de aceptación: con un TripError, la salida estándar queda vacía.
+    alternativas:
+      - Imprimir mientras se calcula.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D4
+    decision: >-
+      apunta convierte el importe con parse_amount antes de leer el fichero: con un importe mal
+      escrito y un viaje roto a la vez, sale el error del importe, sin ruta.
+    motivo: >-
+      R-11: el importe de la terminal se muestra sin ruta y no es culpa del fichero; comprobarlo
+      primero no toca el disco.
+    alternativas:
+      - Leer primero el viaje y después el importe.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D5
+    decision: >-
+      nuevo muestra la ruta de --viaje tal como se escribió (./viaje.json sale como ./viaje.json);
+      los mensajes de TripError siguen el formato de T-01 (str de Path), que no se cambia.
+    motivo: >-
+      La especificación pide la ruta «tal como se pasó», y trip.py no se toca (nota de Pedro).
+    alternativas:
+      - Mostrar str(Path(ruta)), como los errores.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D6
+    decision: >-
+      El concepto de apunta es la unión con un espacio de sus palabras, sin más limpieza, y los
+      paréntesis de la confirmación solo salen si no es «»; se muestra el nombre declarado que
+      devuelve add_expense (ana → Ana).
+    motivo: >-
+      R-12 y la salida de la especificación («Apuntado: Luis pagó 12,00 €.»).
+    alternativas:
+      - Quitar los espacios exteriores al concepto.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D7
+    decision: >-
+      Con --viaje antes y después de la orden, gana el de después; con default=argparse.SUPPRESS
+      en cada suborden, sin --viaje tras la orden se usa el del analizador principal.
+    motivo: >-
+      Es lo que hace argparse con la construcción que pide la especificación.
+    alternativas:
+      - Dar un error de uso si --viaje aparece dos veces.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D8
+    decision: >-
+      .gitignore añade viaje.json (en cualquier carpeta); el temporal .viaje.json.*.tmp ya lo
+      cubre el patrón .*.json.*.tmp de T-01, que vale también para otras rutas de --viaje.
+    motivo: >-
+      R-18: un viaje real nunca se sube. Una línea más para .viaje.json.*.tmp sería redundante;
+      git check-ignore lo confirma.
+    alternativas:
+      - Añadir también la línea .viaje.json.*.tmp.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D9
+    decision: >-
+      tests/test_demo.py lleva solo los cinco pasos ✅, con nombres de la especificación; los demás
+      criterios (formatos, --viaje en las cuatro, códigos 2, orden instalada y pyproject.toml) van
+      a tests/test_cli.py. Los viajes de prueba de pagos se construyen con apunta a partir de
+      saldos conocidos (los de la tabla de settle) y la prueba aplica los pagos a los saldos que
+      lee de balance.
+    motivo: >-
+      Que cada paso de la validación funcional se pueda lanzar solo y compruebe lo suyo.
+    alternativas:
+      - Todas las pruebas de la orden en test_demo.py.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-03-D10
+    decision: >-
+      La prueba de la orden instalada busca reparto en sysconfig.get_path("scripts") (la carpeta
+      bin del entorno con el que corre pytest) y la ejecuta en una carpeta temporal sin --viaje.
+    motivo: >-
+      Comprueba la declaración de [project.scripts] sin depender del PATH ni de uv tool install.
+    alternativas:
+      - Buscarla con shutil.which en el PATH.
+      - Ejecutar «uv run --frozen reparto» desde la prueba.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Solo afecta a cómo localiza la prueba la orden del entorno; no cambia el código ni lo que se
+      comprueba, y se cambia en una línea.
+  - id: T-03-D11
+    decision: >-
+      Si quien lee la salida cierra la tubería antes de tiempo (reparto pagos | head -0), main
+      captura BrokenPipeError, apunta stdout a /dev/null y sale con 0, sin traza.
+    motivo: >-
+      Hallazgo de /code-review: Python mostraba «Exception ignored … BrokenPipeError» y salía con
+      120. La orden ya hizo su trabajo; dejar de leer es cosa de quien lee.
+    alternativas:
+      - Salir con 1, como en el ejemplo de la documentación de Python.
+      - Dejarlo como está.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      No cambia ninguna salida ni código de la especificación; son cuatro líneas en main, con su
+      prueba.
+  - id: T-03-D12
+    decision: >-
+      Los analizadores se crean con allow_abbrev=False: --via ya no se toma por --viaje (sale con
+      2). Una palabra del concepto que empiece por «-» se pasa tras «--».
+    motivo: >-
+      Hallazgo de /code-review: «reparto apunta Ana 10 cena --via x.json» leía x.json. Con un
+      importe, más vale un error de uso que escribir en otro viaje.
+    alternativas:
+      - Tomar el concepto con nargs=argparse.REMAINDER, que impediría --viaje tras el concepto.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Solo rechaza abreviaturas que la especificación no prevé; --viaje sigue igual antes y
+      después de la orden.
