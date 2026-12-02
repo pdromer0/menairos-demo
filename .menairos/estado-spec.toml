@@ -1,6 +1,6 @@
 # Lo escribe «menairos spec»: no se edita a mano.
 version = 1
-fase_actual = 6
+fase_actual = 7
 
 [fase.1]
 estado = "cerrada"
@@ -23,9 +23,8 @@ estado = "cerrada"
 resumen = "Orden reparto con cuatro módulos en inglés (cli, trip, ledger, settle); órdenes nuevo/apunta/balance/pagos y --viaje; viaje.json en español (version 1, 2 a 12 personas sin repetir ignorando mayúsculas, importes en texto con dos decimales) con escritura atómica; céntimos enteros y sobrantes para quien pagó; mínimo exacto por programación dinámica sobre subconjuntos; cinco riesgos con su respuesta"
 
 [fase.6]
-estado = "a_revisar"
-resumen = "Desarrollo y pruebas en la nube con carpetas temporales; uso en el portátil de Pedro con uv tool install .; medición de 0,5 s allí con un viaje de prueba; repo público pdromer0/menairos-demo con viaje.json en .gitignore; modo manual"
-por = [5]
+estado = "cerrada"
+resumen = "Revisada tras renombrar los módulos y sin cambios: desarrollo y pruebas en la nube con carpetas temporales; uso en el portátil de Pedro con uv tool install .; medición de 0,5 s allí con un viaje de prueba; repo público pdromer0/menairos-demo con viaje.json en .gitignore; modo manual"
 
 [fase.7]
 estado = "a_revisar"
