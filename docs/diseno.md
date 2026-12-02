@@ -9,14 +9,15 @@ Una sola orden de terminal, `reparto`, sin servidor ni red. Cada invocación lee
 hace su trabajo y, si apunta algo, lo vuelve a escribir entero. Las piezas, de fuera a dentro:
 
 ```
-reparto (cli) ──► viaje (almacén: viaje.json)
+reparto (cli) ──► trip (almacén: viaje.json)
       │
-      └──────► cuentas (balance en céntimos) ──► pagos (mínimo exacto)
+      └──────► ledger (balance en céntimos) ──► settle (mínimo exacto)
 ```
 
-`cli` es la única pieza que habla con la terminal; `cuentas` y `pagos` son funciones puras sobre
+`cli` es la única pieza que habla con la terminal; `ledger` y `settle` son funciones puras sobre
 enteros en céntimos, sin ficheros ni salida, para poder probarlas solas. Módulos en
-`src/reparto/`: `cli.py`, `viaje.py`, `cuentas.py` y `pagos.py`.
+`src/reparto/`: `cli.py`, `trip.py`, `ledger.py` y `settle.py`. El código va en inglés
+(`idioma_codigo = "en"`); las órdenes, los mensajes y las claves de `viaje.json`, en español.
 
 ## Componentes
 
@@ -34,27 +35,27 @@ Define las cuatro órdenes con `argparse`:
 Todas aceptan `--viaje RUTA` (por defecto, `viaje.json` en la carpeta actual). Los importes se
 escriben con coma o punto decimal y como mucho dos decimales; se muestran con coma y «€». Códigos de
 salida: 0 si va bien, 1 si los datos no son válidos (fichero, persona o importe), con un mensaje que
-dice qué falla, y 2 si la orden está mal escrita (lo da `argparse`). Depende de `viaje`, `cuentas` y
-`pagos`.
+dice qué falla, y 2 si la orden está mal escrita (lo da `argparse`). Depende de `trip`, `ledger` y
+`settle`.
 
-### viaje
+### trip (almacén)
 
-Lee, valida y escribe el fichero del viaje. Expone `leer(ruta) -> Viaje`, `crear(ruta, personas)` y
-`apuntar(ruta, gasto)`. Al leer comprueba todo lo de §Datos y, si algo falla, lanza un error que dice
+Lee, valida y escribe el fichero del viaje. Expone `load(path) -> Trip`, `create(path, people)` y
+`add_expense(path, expense)`. Al leer comprueba todo lo de §Datos y, si algo falla, lanza un error que dice
 qué (la línea, si el JSON está roto; el número de gasto, si un gasto no es válido). Escribe siempre en
 `viaje.json.tmp` y lo cambia por el original con `os.replace`, para no dejar nunca un fichero a medias.
 Depende solo de la biblioteca estándar.
 
-### cuentas
+### ledger (cuentas)
 
-Calcula el balance: `balance(viaje) -> dict[persona, Saldo]` con lo pagado, lo que le tocaba y el
+Calcula el balance: `balances(trip) -> dict[str, Balance]` con lo pagado, lo que le tocaba y el
 saldo, todo en céntimos enteros. Cada gasto se divide a partes iguales entre todas las personas; los
 céntimos que sobran de la división entera se suman a la parte de quien pagó el gasto (10,00 € entre
 3: 333, 333 y 334 céntimos, estos últimos para quien pagó). Por construcción, los saldos suman 0.
 
-### pagos
+### settle (pagos)
 
-Calcula el mínimo exacto de pagos: `pagos(saldos) -> list[Pago]`. Con *k* personas de saldo distinto
+Calcula el mínimo exacto de pagos: `settle(balances) -> list[Payment]`. Con *k* personas de saldo distinto
 de cero, el mínimo es *k* menos el mayor número de grupos disjuntos que se saldan entre sí (suma 0).
 Ese máximo se busca por programación dinámica sobre los subconjuntos (como mucho 2¹² = 4.096); dentro
 de cada grupo se salda casando al que más debe con al que más le deben, lo que da *tamaño − 1* pagos.
