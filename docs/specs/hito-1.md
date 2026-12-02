@@ -298,6 +298,64 @@ Pedro.
 
 <!-- Una entrada por tarea, con la plantilla anexo-tarea.md, en el PR de la tarea. -->
 
+### T-01 — Leer gastos: crear, leer, validar y apuntar en viaje.json
+
+*Hecha el 2026-12-02.*
+
+En local (WSL), con Claude Code (Sonnet 5.5, esfuerzo high) y en modo didáctico. Plan sin
+contra-plan (tarea no crítica), aprobado por Pedro; `/code-review medium` sobre el diff.
+
+**Qué se hizo**
+
+- `src/menairos_demo/trip.py`: `Expense`, `Trip`, `TripError`, `parse_amount`, `load`, `create` y
+  `add_expense`. Solo biblioteca estándar; no importa `ledger`, `settle` ni `cli`.
+- `tests/test_trip.py`: una o varias pruebas por criterio de aceptación, todas en carpetas
+  temporales; la tabla de validación, parametrizada con el mensaje exacto.
+- `.gitignore`: ignora `.*.json.*.tmp`, el temporal que `create` puede dejar (R-21).
+- `docs/specs/hito-1/decisiones/T-01.yaml`: 12 decisiones.
+
+**Decisiones del diff**
+
+- T-01-D1 (nota de Pedro): `load` devuelve cada gasto con el nombre declarado en «personas»
+  (`"ana"` → `"Ana"`), así `ledger` nunca recibe un `payer` que no esté en `people`.
+- T-01-D2: `load` quita los espacios exteriores a las personas, como `create` (R-20).
+- T-01-D3 y D9: JSON muy anidado, enteros gigantes y `NaN` acaban en `TripError`; nunca se crea
+  un `float` al leer.
+- T-01-D5 y D6: formato `RUTA, gasto 3: motivo` y orden de las reglas, gasto a gasto.
+- T-01-D7 y D8: `json.dumps(indent=2)` con `fsync` del temporal; el fichero queda con permisos
+  `0600` (los de `mkstemp`).
+- T-01-D12: ajustes de la revisión (`create` con un texto en lugar de la lista).
+
+**Medidas**
+
+- 121 pruebas en `tests/test_trip.py`, en menos de 1 s; `trip.py`, 310 líneas.
+- Una prueba con 2000 viajes aleatorios (semilla fija) comprueba que `load` solo lanza `TripError`.
+
+**Versiones incorrectas**
+
+1. `parse_amount` con `float` → `test_parse_amount_no_pierde_centimos_con_importes_grandes`.
+2. `\d` en vez de `[0-9]` → `test_parse_amount_rechaza_lo_demas[٤٥]`.
+3. `version == 1` → los casos `true`, `1.0` y `1.00` de la tabla.
+4. `isinstance(cents, int)` sin excluir `bool` → el caso `True` de `add_expense`.
+5. `load` con `quien` tal cual → `test_load_devuelve_el_nombre_declarado_…`.
+6. `create` con `os.replace` → la prueba de la carrera y otras tres.
+7. Sin borrar el temporal al fallar → tres pruebas de «no deja nada».
+8. La ruta en `parse_amount` o `load` sin `gasto N` → 12 y 6 pruebas de mensaje.
+
+**Revisión**
+
+`/code-review medium`: 9 hallazgos. Corregidos 2 (`create` con un texto; «quien» mostrado sin
+espacios en los dos sitios) y precisada D7 (no hay `fsync` de la carpeta). Sin cambio: dos `apunta`
+simultáneos (fuera de alcance por la spec), el BOM (decidido en el plan) y los decimales de una
+lista en un mensaje (sin efecto).
+
+**Pendiente**
+
+- `os.link` falla en sistemas de ficheros sin enlaces duros (exFAT, algunos recursos de red): la
+  spec lo exige; si hace falta, otra forma de publicar en exclusiva.
+- Claves repetidas en el JSON (la última gana en silencio) y nombres en Unicode NFC/NFD: fuera de
+  la tabla; para decidir en un hito posterior.
+
 ### T-02 — Calcular deudas: balance en céntimos y mínimo exacto de pagos
 
 *Hecha el 2026-12-02.*
@@ -355,6 +413,6 @@ docstring de `balances` dice qué supone de un viaje validado.
 
 **Pendiente**
 
-- T-01: un `"quien"` que solo coincide sin distinguir mayúsculas (`"ana"` con `"Ana"` declarada),
-  escrito a mano en `viaje.json`, debe rechazarse o normalizarse en `load`. Si no, `balances` da
-  `KeyError` y T-03 mostraría una traza (T-02-D8).
+- Un `"quien"` que solo coincide sin distinguir mayúsculas (`"ana"` con `"Ana"` declarada),
+  escrito a mano en `viaje.json`: resuelto en T-01 (T-01-D1), porque `load` devuelve el nombre
+  declarado, así que `balances` nunca recibe un `payer` que no esté en `people` (T-02-D8).

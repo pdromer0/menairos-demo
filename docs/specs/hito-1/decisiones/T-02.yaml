@@ -61,7 +61,7 @@ decisiones:
     impacto: bajo
     decidido_por: pedro
   - id: T-02-D8
-    decision: "Un payer que no coincide exactamente con un nombre de people (p. ej. «ana» escrito a mano con «Ana» declarada) no se trata en T-02: queda en Pendiente para T-01."
+    decision: "Un payer que no coincide exactamente con un nombre de people (p. ej. «ana» escrito a mano con «Ana» declarada) no se trata en T-02: se deja a T-01, que lo resolvió en T-01-D1 (load devuelve el nombre declarado)."
     motivo: "Es del almacén: load debe rechazarlo o normalizarlo, para que T-03 nunca vea un KeyError."
     alternativas:
       - "Normalizar el nombre en balances."
