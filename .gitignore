@@ -10,5 +10,8 @@ dist/
 build/
 *.egg-info/
 
+# El viaje de cada uno, que nunca se sube (R-18)
+viaje.json
+
 # Temporales sobrantes de la escritura del viaje (.viaje.json.XXXXXXXX.tmp)
 .*.json.*.tmp
