@@ -1,6 +1,6 @@
 # Lo escribe «menairos spec»: no se edita a mano.
 version = 1
-fase_actual = 8
+fase_actual = 9
 
 [fase.1]
 estado = "cerrada"
@@ -31,4 +31,5 @@ estado = "cerrada"
 resumen = "Revisada tras el cambio de paquete y sin cambios: un solo hito tras el 0, Hito 1 «La orden reparto» con CU-01 a CU-04 (pagos como bloque más delicado, almacén, cuentas, orden y medición); demo con 5 ✅ y 2 👁 (viaje real y medición de 0,5 s en el portátil)"
 
 [fase.8]
-estado = "pendiente"
+estado = "cerrada"
+resumen = "Hito 1 detallado y tres tareas sin críticas: T-01 leer gastos (trip.py, viaje.json con validación y escritura atómica; local), T-02 calcular deudas (ledger.py y settle.py, mínimo exacto por subconjuntos con viajes de prueba y búsqueda exhaustiva; nube), T-03 la orden reparto con su salida, instalación y medición (tras T-01 y T-02); 5 comprobaciones ✅ y 2 👁"
