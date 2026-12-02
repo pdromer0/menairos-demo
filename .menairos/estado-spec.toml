@@ -1,6 +1,6 @@
 # Lo escribe «menairos spec»: no se edita a mano.
 version = 1
-fase_actual = 8
+fase_actual = 5
 
 [fase.1]
 estado = "cerrada"
@@ -19,16 +19,19 @@ estado = "cerrada"
 resumen = "Python 3.14 + uv con las plantillas base y python-uv, solo biblioteca estándar en ejecución (argparse; cálculo exacto al céntimo, a fijar en fase 5) (ADR 0001); 0 € en licencias, servicios y alojamiento, sin contar el tiempo de Pedro ni la IA"
 
 [fase.5]
-estado = "cerrada"
-resumen = "Orden reparto con cuatro módulos (cli, viaje, cuentas, pagos); órdenes nuevo/apunta/balance/pagos y --viaje; viaje.json (version 1, 2 a 12 personas sin repetir ignorando mayúsculas, importes en texto con dos decimales) con escritura atómica; céntimos enteros y sobrantes para quien pagó; mínimo exacto por programación dinámica sobre subconjuntos; cinco riesgos con su respuesta"
+estado = "pendiente"
+resumen_previo = "Orden reparto con cuatro módulos (cli, viaje, cuentas, pagos); órdenes nuevo/apunta/balance/pagos y --viaje; viaje.json (version 1, 2 a 12 personas sin repetir ignorando mayúsculas, importes en texto con dos decimales) con escritura atómica; céntimos enteros y sobrantes para quien pagó; mínimo exacto por programación dinámica sobre subconjuntos; cinco riesgos con su respuesta"
+motivo = "El código va en inglés (idioma_codigo = en): cambiar los nombres de módulos y funciones de diseno.md, sin cambiar el diseño"
 
 [fase.6]
-estado = "cerrada"
+estado = "a_revisar"
 resumen = "Desarrollo y pruebas en la nube con carpetas temporales; uso en el portátil de Pedro con uv tool install .; medición de 0,5 s allí con un viaje de prueba; repo público pdromer0/menairos-demo con viaje.json en .gitignore; modo manual"
+por = [5]
 
 [fase.7]
-estado = "cerrada"
+estado = "a_revisar"
 resumen = "Un solo hito tras el 0: Hito 1 «La orden reparto» con CU-01 a CU-04 (pagos como bloque crítico, almacén, cuentas, orden y medición); demo con 5 ✅ (nuevo, apunta, balance, pagos, fichero roto) y 2 👁 (viaje real y medición de 0,5 s en el portátil)"
+por = [5]
 
 [fase.8]
 estado = "pendiente"
