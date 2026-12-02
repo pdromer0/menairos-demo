@@ -20,7 +20,7 @@ para pasarla al grupo (CU-01 a CU-04).
 ### Contenido
 
 - **Pagos:** el mínimo exacto de pagos a partir de los saldos, con empates resueltos por el orden de
-  las personas, y el conjunto de viajes de prueba de solución conocida. Es el bloque crítico.
+  las personas, y el conjunto de viajes de prueba de solución conocida. Es el bloque más delicado.
 - **Almacén:** crear, leer, validar y escribir `viaje.json` (escritura atómica), con mensajes que
   dicen qué falla y dónde.
 - **Cuentas:** el balance de cada persona en céntimos, con los sobrantes para quien pagó.
