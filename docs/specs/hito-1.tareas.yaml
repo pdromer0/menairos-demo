@@ -13,9 +13,12 @@ tareas:
       - "create escribe un viaje.json con version 1, las personas en el orden dado y sin gastos, con el formato de la especificación, y da TripError sin tocar nada si el fichero ya existe"
       - "create rechaza con TripError menos de 2 o más de 12 personas, un nombre vacío y un nombre repetido sin distinguir mayúsculas, y no crea el fichero"
       - "load devuelve el Trip con las personas y los gastos en su orden, y con cada caso de la tabla de validación lanza TripError con la ruta y el mensaje de la especificación"
-      - "parse_amount acepta 45, 45,5 y 45.50 (4500, 4550 y 4550 céntimos) y rechaza con TripError 0, -3, 45,505, 1.234,56, 4 5 y el texto vacío, sin usar float"
-      - "add_expense añade el gasto al final sin cambiar los anteriores, guarda el nombre declarado aunque payer venga con otras mayúsculas y devuelve el gasto guardado; con un payer que no es del viaje da TripError y el fichero no cambia"
-      - "La escritura pasa por RUTA.tmp y os.replace: si falla, el original queda igual, no queda ningún .tmp y se lanza TripError; hay una prueba que simula el fallo"
+      - "Con JSON válido de forma incorrecta (null o una lista en la raíz, gastos: null, un número en personas o en quien, version 1.0, \"1\" o true) load lanza TripError con el mensaje de la tabla y ninguna otra excepción"
+      - "parse_amount acepta 45, 45,5 y 45.50 (4500, 4550 y 4550 céntimos) y rechaza con TripError 0, -3, 45,505, 1.234,56, 4 5 y el texto vacío, sin usar float; su mensaje lleva el motivo y no una ruta"
+      - "load acepta en el fichero 45, 45.5 y 45.50 y rechaza 45,50 con TripError que lleva la ruta y el número de gasto"
+      - "add_expense añade el gasto al final sin cambiar los anteriores, guarda el nombre declarado aunque payer venga con otras mayúsculas y devuelve el gasto guardado; con un payer que no es del viaje, cents 0, negativo, True o que no sea int, o un concept que no sea texto, da TripError y el fichero no cambia"
+      - "La escritura pasa por un temporal de tempfile.mkstemp en la misma carpeta y se publica con os.link en create y os.replace en add_expense: si falla, el original queda igual, no queda ningún temporal y se lanza TripError; hay una prueba que simula el fallo"
+      - "Un fichero viaje.json.tmp que ya existía en la carpeta queda intacto tras create y add_expense, y si el destino aparece entre la comprobación y la publicación de create (simulado en la prueba), create da TripError y ese fichero queda intacto"
       - "Los fallos de lectura o escritura del sistema dan TripError con la ruta y un motivo propio en español; las pruebas los provocan con una carpeta en lugar del fichero y simulan el de permisos con PermissionError, sin chmod"
       - "El módulo no importa ledger, settle ni cli, y las pruebas usan carpetas temporales"
   - id: T-02
@@ -23,8 +26,10 @@ tareas:
     rama: feat/h1-calculo
     depende_de: []
     area: calculo
+    critica: true
+    motivo_critica: "Calcula los importes y los destinatarios que Pedro pasa al grupo: un error haría que alguien pague de más o a otra persona"
     donde: cualquiera
-    especificacion: ["hito-1.md#cuentas", "hito-1.md#pagos"]
+    especificacion: ["hito-1.md#cuentas", "hito-1.md#pagos", "hito-1.md#decisiones-de-pedro"]
     criterios_aceptacion:
       - "balances devuelve una entrada por persona en el orden de declaración, también para quien no pagó, con paid, share y net en céntimos, y los net suman 0 en todos los casos de prueba"
       - "Un gasto de 1000 céntimos entre 3 personas da share 333, 333 y 334, estos últimos para quien pagó"
@@ -35,19 +40,34 @@ tareas:
       - "settle lanza ValueError si los net no suman 0 o hay más de 12 personas"
       - "ledger y settle no importan trip ni cli, no leen ficheros ni escriben en la terminal; ledger recibe el viaje por sus Protocol TripLike y ExpenseLike"
   - id: T-03
-    titulo: "La orden reparto con su salida, su instalación y la medición"
+    titulo: "La orden reparto con su salida y su instalación"
     rama: feat/h1-orden
     depende_de: [T-01, T-02]
     area: orden
-    especificacion: ["hito-1.md#orden", "hito-1.md#medición", "hito-1.md#validación-funcional"]
+    especificacion: ["hito-1.md#orden", "hito-1.md#validación-funcional", "hito-1.md#decisiones-de-pedro"]
     criterios_aceptacion:
       - "Con los datos del ejemplo, reparto nuevo, apunta, balance y pagos muestran exactamente las salidas de la especificación y salen con 0"
       - "Los importes se muestran con dos decimales, coma, sin separador de miles y con « €»; el saldo lleva + o - salvo si es 0; sin pagos, reparto pagos muestra Nadie debe nada."
-      - "Todas las órdenes aceptan --viaje RUTA y, sin él, usan viaje.json en la carpeta actual"
+      - "Todas las órdenes aceptan --viaje RUTA antes y después de la orden (reparto --viaje R balance y reparto balance --viaje R dan lo mismo, probado en las cuatro) y, sin él, usan viaje.json en la carpeta actual"
       - "Con un TripError, la orden sale con 1, muestra reparto: y el mensaje por la salida de error, sin traza de Python, y deja vacía la salida estándar"
-      - "Con una orden desconocida, sin orden o con argumentos que faltan, sale con 2 y explica cómo se usa"
+      - "Con una orden desconocida, sin orden o con argumentos que faltan, sale con 2 y explica cómo se usa; reparto apunta Luis 12, sin concepto, sale con 0 y guarda el concepto vacío"
+      - "Con un importe mal escrito en la terminal, reparto apunta sale con 1 y muestra reparto: importe no válido «…», sin ruta"
       - "pyproject.toml declara reparto = menairos_demo.cli:main en [project.scripts], sin dependencias de ejecución y sin cambiar el [build-system] de la plantilla, y una prueba ejecuta la orden del entorno del proyecto en una carpeta temporal"
+      - "Con un viaje.json roto, apunta, balance y pagos dicen qué falla y dónde, y nuevo dice que ya existe sin leerlo; las cuatro salen con 1 y el fichero queda intacto"
       - "tests/test_demo.py contiene test_new, test_add, test_balance, test_payments y test_broken_file, que comprueban su paso de la validación funcional, y las cinco órdenes ✅ pasan"
-      - "scripts/measure.py mide 5 veces cada una de las cuatro órdenes de la reparto instalada (la de uv tool dir --bin, o la indicada como argumento) con un viaje de 12 personas y 500 gastos en una carpeta temporal que borra al terminar, muestra los tiempos con tres decimales y el mayor de cada orden, y sale con 0 aunque alguno pase de 0,5 s o con 1 si falla"
+      - "viaje.json y .viaje.json.*.tmp están en .gitignore"
+  - id: T-04
+    titulo: "La medición de los 0,5 s con la orden instalada"
+    rama: feat/h1-medicion
+    depende_de: [T-03]
+    area: medicion
+    donde: cualquiera
+    especificacion: ["hito-1.md#medición", "hito-1.md#validación-funcional", "hito-1.md#decisiones-de-pedro", "hito-1.md#anexo"]
+    criterios_aceptacion:
+      - "scripts/measure.py mide 5 veces cada una de las cuatro órdenes de la reparto instalada (la de uv tool dir --bin, o la indicada como argumento) con un viaje de 12 personas y 500 gastos en una carpeta temporal que borra al terminar, muestra los tiempos con tres decimales y el mayor de cada orden, y sale con 0 aunque alguno no baje de 0,5 s o con 1 si falla"
+      - "Cada muestra parte del mismo estado, preparado fuera del tiempo medido: nuevo con 12 nombres y un destino que no existe; apunta, balance y pagos sobre una copia recién hecha del viaje de 500 gastos; una prueba comprueba que cada muestra de apunta recibe un viaje de 500 gastos"
+      - "La última línea dice Todas por debajo de 0,5 s o Pasan de 0,5 s: y las órdenes que no cumplen; compara con los tiempos sin redondear, y una prueba con tiempos simulados de 0,4996 y 0,5004 s da el resultado correcto aunque ambos se muestren como 0,500"
       - "Las pruebas de la medición usan un ejecutable simulado y no exigen el límite de 0,5 s ni que reparto esté instalada"
-      - "viaje.json y viaje.json.tmp están en .gitignore"
+      - "scripts/measure.py solo usa la biblioteca estándar y no forma parte del paquete menairos_demo"
+      - "El PR no se fusiona hasta que Pedro hace en su portátil los dos pasos 👁 de la validación funcional con la reparto instalada desde esta rama; la entrada de T-04 del Anexo recoge su OK al viaje real y el mayor tiempo de cada orden"
+      - "El paso del viaje real usa un fichero fuera de la copia del repo, pasado con --viaje, y en el PR no hay ningún viaje real"

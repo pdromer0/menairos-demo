@@ -29,11 +29,11 @@ Define las cuatro órdenes con `argparse`:
 | Orden | Caso de uso | Hace |
 | --- | --- | --- |
 | `reparto nuevo NOMBRE…` | CU-01 | Crea el viaje con esas personas (de 2 a 12, sin repetir) y las lista. Si el fichero ya existe, da error y no lo toca. |
-| `reparto apunta QUIEN IMPORTE CONCEPTO…` | CU-02 | Añade el gasto y lo repite como confirmación. |
+| `reparto apunta QUIEN IMPORTE [CONCEPTO…]` | CU-02 | Añade el gasto y lo repite como confirmación. |
 | `reparto balance` | CU-03 | Por persona: pagado, le tocaba y saldo (+ le deben, − debe). |
 | `reparto pagos` | CU-04 | Una línea por pago, «Ana paga 12,34 € a Luis», o «Nadie debe nada». |
 
-Todas aceptan `--viaje RUTA` (por defecto, `viaje.json` en la carpeta actual). Los importes se
+Todas aceptan `--viaje RUTA`, antes o después de la orden (por defecto, `viaje.json` en la carpeta actual). Los importes se
 escriben con coma o punto decimal y como mucho dos decimales; se muestran con coma y «€». Códigos de
 salida: 0 si va bien, 1 si los datos no son válidos (fichero, persona o importe), con un mensaje que
 dice qué falla, y 2 si la orden está mal escrita (lo da `argparse`). Depende de `trip`, `ledger` y
@@ -43,8 +43,10 @@ dice qué falla, y 2 si la orden está mal escrita (lo da `argparse`). Depende d
 
 Lee, valida y escribe el fichero del viaje. Expone `load(path) -> Trip`, `create(path, people)` y
 `add_expense(path, expense)`. Al leer comprueba todo lo de §Datos y, si algo falla, lanza un error que dice
-qué (la línea, si el JSON está roto; el número de gasto, si un gasto no es válido). Escribe siempre en
-`viaje.json.tmp` y lo cambia por el original con `os.replace`, para no dejar nunca un fichero a medias.
+qué (la línea, si el JSON está roto; el número de gasto, si un gasto no es válido). Escribe siempre en un
+temporal propio de cada escritura en la misma carpeta (`.viaje.json.XXXXXXXX.tmp`, con `tempfile.mkstemp`)
+y lo publica sin dejar nunca un fichero a medias: `create` con `os.link`, que no pisa un destino que ya
+exista, y `add_expense` con `os.replace`.
 Depende solo de la biblioteca estándar.
 
 ### ledger (cuentas)
@@ -78,7 +80,7 @@ en UTF-8 y con sangría de dos espacios para que se lea y se edite a mano:
 }
 ```
 
-- **`version`:** 1; otro valor es un error, para poder cambiar el formato más adelante.
+- **`version`:** el entero 1; otro valor o tipo es un error, para poder cambiar el formato más adelante.
 - **`personas`:** de 2 a 12 nombres no vacíos y sin repetir; «Ana» y «ana» cuentan como el mismo, y
   se rechaza. El orden es el de declaración y desempata los pagos.
 - **`gastos`:** en el orden en que se apuntaron. `quien` debe estar en `personas`; `importe` es un
@@ -110,7 +112,7 @@ La decisión y sus alternativas (Rust, Go, Python con bibliotecas de terceros) e
 - **Medición de los 0,5 s:** en el portátil de Pedro, con la orden instalada y un viaje de prueba de
   12 personas y 500 gastos en una carpeta temporal.
 - **Repo:** `pdromer0/menairos-demo`, público; lo crea `/preparar-entorno`. Los viajes reales no se
-  suben: `viaje.json` y `viaje.json.tmp` van al `.gitignore`.
+  suben: `viaje.json` y sus temporales (`.viaje.json.*.tmp`) van al `.gitignore`.
 - **Modo de trabajo:** manual por defecto. El agente prepara el plan de cada tarea y Pedro lo aprueba
   antes de implementarla.
 
@@ -126,5 +128,6 @@ sin servicios externos. No cuenta el tiempo de Pedro ni el coste de la IA.
 | El mínimo de pagos sale mal en algún caso (algoritmo sutil) | Media | Alto: rompe la promesa del producto | Pruebas con viajes de solución conocida, comparación con fuerza bruta en viajes pequeños y comprobación de que tras los pagos todos quedan a 0. |
 | Python tarda en arrancar más de 0,5 s en el portátil | Baja | Medio | Prueba de tiempos con 12 personas y 500 gastos; si falla, importar solo lo necesario en cada orden. |
 | Al editar a mano, el fichero queda roto o con datos no válidos | Media | Medio | La orden valida al leer y dice qué falla y dónde, sin escribir nada; la escritura es atómica. |
+| Dos `apunta` a la vez sobre el mismo viaje y se pierde un gasto | Muy baja | Medio | Fuera de alcance: un solo usuario lanza las órdenes una a una, y un cerrojo de fichero (`fcntl`) no existe en Windows. El temporal único y `create` sin pisar evitan dañar un fichero ajeno. |
 | Errores de céntimos al dividir | Baja | Alto | Todo en enteros en céntimos y regla fija de sobrantes; prueba de que los saldos suman 0 en todo viaje. |
 | Falta Python 3.14 o uv en el portátil | Baja | Bajo | Instalarlos una vez con red; lo cubre el hito 0. |

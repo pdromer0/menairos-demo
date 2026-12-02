@@ -15,8 +15,8 @@ usa la biblioteca estándar. El código va en inglés; las órdenes, los mensaje
 `viaje.json`, en español. La arquitectura y el formato de los datos están en
 [`diseno.md`](../diseno.md).
 
-Las tres tareas: T-01 (almacén) y T-02 (cuentas y pagos) no dependen entre sí y no se importan una a
-otra; T-03 (orden y medición) las une.
+Las cuatro tareas: T-01 (almacén) y T-02 (cuentas y pagos) no dependen entre sí y no se importan una a
+otra; T-03 (orden) las une, y T-04 (medición) mide la orden de T-03 ya instalada.
 
 ## Almacén
 
@@ -29,13 +29,20 @@ de [`diseno.md` §Datos](../diseno.md#datos). Expone:
 - `parse_amount(text: str) -> int`: convierte un importe escrito en céntimos. Acepta dígitos, y
   opcionalmente una coma o un punto seguidos de uno o dos dígitos: `45`, `45,5`, `45.50`. Rechaza el
   resto (`0`, `-3`, `45,505`, `1.234,56`, `4 5`, vacío) con `TripError`. El importe debe ser mayor
-  que 0. Nunca pasa por `float`.
+  que 0. Nunca pasa por `float`. Es el formato de lo que se escribe en la terminal; su `TripError`
+  lleva solo el motivo (`importe no válido «4,5,0»`), sin ruta, porque la función no la conoce.
 - `load(path: Path) -> Trip`: lee y valida el viaje.
 - `create(path: Path, people: Sequence[str]) -> Trip`: crea el viaje sin gastos.
 - `add_expense(path: Path, payer: str, cents: int, concept: str) -> Expense`: lee el viaje, añade el
-  gasto al final y lo escribe; devuelve el gasto tal como se guardó.
+  gasto al final y lo escribe; devuelve el gasto tal como se guardó. Antes de escribir valida el gasto
+  nuevo con las mismas reglas que `load`: `payer` es del viaje, `cents` es un `int` (no `bool`) mayor
+  que 0 y `concept` es un texto. Si algo falla, da `TripError` (`importe no válido: N céntimos`, `el
+  concepto debe ser un texto`) y el fichero no cambia, para que nunca se guarde un viaje que `load`
+  rechace después.
 - `TripError`: la excepción de todo lo que falla, con un mensaje en español que dice la ruta y el
-  problema (y, si toca, la línea o el número de gasto).
+  problema (y, si toca, la línea o el número de gasto). La excepción es la de `parse_amount`, que no
+  lleva ruta: si el importe viene del fichero, `load` le añade la ruta y el número de gasto; si viene
+  de la terminal, la orden muestra el motivo tal cual, porque el fichero no tiene la culpa.
 
 **Validación al leer** (`load`, y también `add_expense` antes de escribir). Cada regla da un
 `TripError` con su motivo:
@@ -44,24 +51,41 @@ de [`diseno.md` §Datos](../diseno.md#datos). Expone:
 | --- | --- |
 | El fichero no existe | `no existe; créalo con «reparto nuevo»` |
 | No es JSON válido | `línea N: no es JSON válido` |
+| La raíz no es un objeto | `el viaje debe ser un objeto JSON` |
 | Falta una clave o hay una que no se conoce, en el viaje o en un gasto | `falta la clave «personas»`, `gasto 3: clave desconocida «importes»` |
-| `version` distinta de 1 | `versión N no soportada` |
+| `version` no es el entero 1 (tampoco valen `1.0`, `"1"` ni `true`) | `versión N no soportada`, con el valor tal como está escrito |
+| `personas` o `gastos` no es una lista | `«personas» debe ser una lista`, `«gastos» debe ser una lista` |
+| Una persona no es un texto | `persona 2: el nombre debe ser un texto` |
 | Menos de 2 o más de 12 personas | `un viaje tiene de 2 a 12 personas` |
 | Un nombre vacío o repetido (sin distinguir mayúsculas) | `nombre vacío`, `«ana» está repetido` |
+| Un gasto no es un objeto | `gasto 3: debe ser un objeto` |
+| En un gasto, `quien` no es un texto | `gasto 3: «quien» debe ser un texto` |
 | En un gasto, quien pagó no está en el viaje | `gasto 3: «Marta» no es del viaje` |
-| En un gasto, el importe no es un texto con el formato de `parse_amount` | `gasto 3: importe no válido «4,5,0»` |
+| En un gasto, el importe no es un texto de dígitos con, opcionalmente, un punto y uno o dos decimales, mayor que 0 (la coma no vale en el fichero) | `gasto 3: importe no válido «45,50»` |
 | En un gasto, el concepto no es un texto | `gasto 3: el concepto debe ser un texto` |
 
-Los gastos se numeran desde 1. Si hay varios problemas, basta con el primero.
+Las personas y los gastos se numeran desde 1. Las reglas se comprueban en el orden de la tabla y, si
+hay varios problemas, basta con el primero. Ningún contenido del fichero, por mal formado que esté,
+produce una excepción de Python distinta de `TripError`.
 
 **Nombres.** Al crear, los nombres se guardan tal cual (sin espacios al principio ni al final) y se
 rechazan los vacíos y los repetidos sin distinguir mayúsculas. Al apuntar, `payer` se busca sin
 distinguir mayúsculas y el gasto se guarda con el nombre declarado: `ana` apunta a `Ana`.
 
-**Escritura.** `create` da error si el fichero ya existe y no lo toca. `create` y `add_expense`
-escriben el JSON completo (UTF-8, sangría de dos espacios, `ensure_ascii=False`, importes como
-`"45.00"`) en `RUTA.tmp`, en la misma carpeta, y lo cambian por el original con `os.replace`. Si algo
-falla al escribir, el original queda como estaba, se borra el `.tmp` y se lanza `TripError`. Los
+**Escritura.** `create` y `add_expense` escriben el JSON completo (UTF-8, sangría de dos espacios,
+`ensure_ascii=False`, importes como `"45.00"`) en un temporal propio de cada escritura, en la misma
+carpeta, creado con `tempfile.mkstemp(dir=carpeta, prefix=".NOMBRE.", suffix=".tmp")` (para
+`viaje.json`, `.viaje.json.XXXXXXXX.tmp`), de modo que nunca abre ni trunca un fichero que ya
+existía. Después lo publica:
+
+- `create` lo enlaza con `os.link(temporal, RUTA)`, que falla si el destino ya existe, y luego borra
+  el temporal. Si el fichero ya existía, también si apareció entre la comprobación y la publicación,
+  da `TripError` (`ya existe; no se toca`) y el fichero existente queda intacto.
+- `add_expense` lo cambia por el original con `os.replace`.
+
+Si algo falla al escribir, el original queda como estaba, se borra el temporal y se lanza
+`TripError`. Dos `apunta` simultáneos sobre el mismo viaje quedan fuera de alcance (un solo usuario
+lanza las órdenes una a una; ver [`diseno.md` §Riesgos](../diseno.md#riesgos)): no hay cerrojo. Los
 fallos de lectura o escritura del sistema (permisos, una carpeta en lugar del fichero) dan
 `TripError` con un motivo propio en español (`no hay permiso`, `es una carpeta`, `no se puede leer`,
 `no se puede escribir`), no el de Python.
@@ -131,7 +155,10 @@ devuelve el código de salida; sin `argv`, usa los argumentos de la terminal. Se
 `[build-system]` de la plantilla. Así se instala con `uv tool install .` y se prueba sin instalar con
 `uv run --frozen reparto`.
 
-Las cuatro órdenes aceptan `--viaje RUTA` (por defecto, `viaje.json` en la carpeta actual).
+Las cuatro órdenes aceptan `--viaje RUTA` (por defecto, `viaje.json` en la carpeta actual), antes o
+después de la orden: `reparto --viaje verano.json balance` y `reparto balance --viaje verano.json` son
+lo mismo. En `argparse`, la opción está en el analizador principal y en el de cada orden, con
+`default=argparse.SUPPRESS` en las órdenes para que no pise la del principal.
 `apunta` recibe `QUIEN IMPORTE [CONCEPTO…]`; las palabras del concepto se unen con un espacio y puede
 faltar. Las salidas son exactamente estas, con los datos de cada caso:
 
@@ -196,12 +223,17 @@ uv run --frozen python scripts/measure.py
   desarrollo. Para las pruebas, admite como argumento opcional la ruta de otro ejecutable.
 - **Datos:** en una carpeta temporal, escribe un `viaje.json` válido con 12 personas y 500 gastos
   (semilla fija) y la borra al terminar, también si hay un error. No toca ningún viaje real.
-- **Cómo mide:** ejecuta 5 veces cada orden (`nuevo` en otra ruta de la carpeta temporal cada vez,
-  `apunta`, `balance` y `pagos` sobre el viaje grande) con un reloj monótono, desde que lanza el
-  proceso hasta que termina. La primera ejecución también cuenta.
+- **Cómo mide:** ejecuta 5 veces cada orden con un reloj monótono, desde que lanza el proceso hasta
+  que termina; la primera ejecución también cuenta. Cada muestra parte del mismo estado, preparado
+  fuera del tiempo medido:
+  - `nuevo`, con 12 nombres y una ruta de la carpeta temporal que no existe, distinta en cada muestra;
+  - `apunta`, `balance` y `pagos`, cada muestra sobre una copia recién hecha del viaje de 12 personas
+    y 500 gastos, de modo que `apunta` siempre parte de 500.
 - **Salida:** la ruta del ejecutable medido y, por orden, sus 5 tiempos en segundos con tres
-  decimales y el mayor. Pedro decide si se cumple el límite: sale con 0 si todas las ejecuciones
-  terminan bien, aunque alguna pase de 0,5 s.
+  decimales y el mayor. Al final, una línea que dice si todas las ejecuciones bajan de 0,5 s
+  (`Todas por debajo de 0,5 s` o `Pasan de 0,5 s: apunta, pagos`). El límite es estricto y se
+  compara con los tiempos sin redondear, no con los mostrados. Sale con 0 si todas las ejecuciones
+  terminan bien, aunque alguna no cumpla el límite.
 - **Errores:** si no encuentra uv o el ejecutable, o si una ejecución falla, muestra el motivo por la
   salida de error y sale con 1.
 
@@ -210,10 +242,30 @@ comprueba en la demo, en su portátil.
 
 ## Decisiones de Pedro
 
-- Tres tareas: leer gastos (T-01), calcular deudas (T-02) y la orden con su salida (T-03), que
-  incluye la medición. T-01 y T-02 no dependen entre sí: T-01 se hace en local y T-02 en la nube.
-- Ninguna tarea es crítica.
+- Cuatro tareas: leer gastos (T-01), calcular deudas (T-02), la orden con su salida (T-03) y la
+  medición (T-04, tras T-03; separada de T-03 en la revisión, R-06). T-01 y T-02 no dependen entre
+  sí: T-01 se hace en local; T-02 se puede hacer en cualquier entorno, con preferencia por la nube
+  (R-16).
+- T-02 es crítica: calcula lo que cada uno paga y a quién (R-05). Las demás no lo son; T-01 tampoco,
+  porque la escritura y la validación tienen criterios y pruebas concretas (R-04).
 - El código va en inglés, en el paquete `menairos_demo` de la plantilla; la orden se llama `reparto`.
+- R-10: en la terminal el importe se escribe con coma o punto; en `viaje.json`, solo con punto
+  (`"45.50"`). Un fichero editado a mano con `"45,50"` se rechaza al leer.
+- R-11: `parse_amount` da un `TripError` con el motivo y sin ruta; la añade quien la conoce (`load`,
+  con el número de gasto). Un importe mal escrito en la terminal se muestra sin ruta.
+- R-12: el concepto de `apunta` es opcional; sin él se guarda `""`.
+- R-13: `nuevo` no lee un fichero que ya existe, esté roto o no: dice `ya existe; no se toca` y sale
+  con 1. El diagnóstico de un fichero roto se comprueba con `apunta`, `balance` y `pagos`.
+- R-14: cada muestra de la medición parte del mismo estado: `nuevo` con 12 nombres y un destino que
+  no existe; `apunta`, `balance` y `pagos` sobre una copia recién hecha del viaje de 500 gastos.
+- R-15: el límite es estricto, menos de 0,5 s, sobre los tiempos sin redondear; la medición dice al
+  final si se cumple.
+- R-17: los dos pasos 👁 se hacen al revisar el PR de T-04, antes de fusionarlo: Pedro instala
+  `reparto` desde la rama de T-04 en su portátil, prueba el viaje real y ejecuta la medición, y el
+  agente anota su OK y el mayor tiempo de cada orden en la entrada de T-04 del Anexo. T-01, T-02 y
+  T-03 se cierran solo con sus ✅; ningún otro PR espera al portátil.
+- R-18: el viaje real va fuera de la copia del repo (por ejemplo, `~/viajes/verano.json`) y se pasa
+  con `--viaje`, para que nunca se suba al repo público.
 
 ## Validación funcional
 
@@ -224,11 +276,14 @@ Pedro.
 - ✅ `reparto apunta` añade cada gasto y lo confirma; con alguien que no está en el viaje o un importe no válido, sale con 1 y el fichero no cambia — `uv run --frozen pytest tests/test_demo.py::test_add`
 - ✅ `reparto balance` coincide con los viajes de prueba, incluidos los céntimos sobrantes, y sus saldos suman 0,00 € — `uv run --frozen pytest tests/test_demo.py::test_balance`
 - ✅ `reparto pagos` da el mínimo esperado en todos los viajes de prueba y deja todos los saldos en 0 — `uv run --frozen pytest tests/test_demo.py::test_payments`
-- ✅ Con un `viaje.json` roto a mano, cada orden dice qué falla y dónde, y sale con 1 — `uv run --frozen pytest tests/test_demo.py::test_broken_file`
-- 👁 Pedro instala `reparto` con `uv tool install .`, mete los gastos de un viaje real y da por buena
-  la lista de `reparto pagos` para pasarla al grupo.
-- 👁 Pedro ejecuta `uv run --frozen python scripts/measure.py` con `reparto` ya instalada y comprueba
-  que ningún tiempo pasa de 0,5 s.
+- ✅ Con un `viaje.json` roto a mano, `apunta`, `balance` y `pagos` dicen qué falla y dónde y `nuevo` dice que ya existe, y las cuatro salen con 1; también con un JSON válido de forma incorrecta (`null` en la raíz, `"gastos": null`, un número en `personas`), sin traza de Python y con el fichero intacto — `uv run --frozen pytest tests/test_demo.py::test_broken_file`
+- 👁 En el PR de T-04, Pedro instala `reparto` desde esa rama con `uv tool install .`, mete los gastos
+  de un viaje real en un fichero fuera del repo (`reparto --viaje ~/viajes/verano.json nuevo …`,
+  `apunta …`) y da por buena la lista de `reparto --viaje ~/viajes/verano.json pagos` para pasarla al
+  grupo.
+- 👁 En el mismo PR, Pedro ejecuta `uv run --frozen python scripts/measure.py` con `reparto` ya
+  instalada y comprueba que la última línea dice `Todas por debajo de 0,5 s`. Su OK y el mayor
+  tiempo de cada orden quedan en la entrada de T-04 del Anexo.
 
 ## Anexo
 

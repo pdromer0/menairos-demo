@@ -52,7 +52,8 @@ Los pasos ✅ usan carpetas temporales y viajes de prueba; los 👁 se hacen en 
 - ✅ `reparto balance` coincide con los viajes de prueba, incluidos los céntimos sobrantes, y sus
   saldos suman 0,00 €.
 - ✅ `reparto pagos` da el mínimo esperado en todos los viajes de prueba y deja todos los saldos en 0.
-- ✅ Con un `viaje.json` roto a mano, cada orden dice qué falla y dónde, y sale con 1.
+- ✅ Con un `viaje.json` roto a mano, cada orden sale con 1 sin tocarlo: `apunta`, `balance` y `pagos`
+  dicen qué falla y dónde, y `nuevo`, que ya existe.
 - 👁 Pedro instala `reparto` con `uv tool install .`, mete los gastos de un viaje real y da por buena
   la lista de `reparto pagos` para pasarla al grupo.
-- 👁 Pedro ejecuta la orden de medición en su portátil y comprueba que ninguna orden pasa de 0,5 s.
+- 👁 Pedro ejecuta la orden de medición en su portátil y comprueba que todas las órdenes bajan de 0,5 s.
