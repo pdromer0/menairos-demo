@@ -47,7 +47,8 @@ def balances(trip: TripLike) -> dict[str, Balance]:
 
     Each expense of ``c`` cents is split among the ``n`` people as ``c // n`` each,
     and the payer also takes the ``c % n`` leftover cents. The trip is assumed to be
-    validated: every payer is one of its people.
+    validated: its people are not empty and have no duplicates, and every payer is
+    one of them.
     """
     people = list(trip.people)
     paid = dict.fromkeys(people, 0)

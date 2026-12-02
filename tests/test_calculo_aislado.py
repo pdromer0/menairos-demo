@@ -13,7 +13,24 @@ PAQUETE = Path(__file__).resolve().parents[1] / "src" / "menairos_demo"
 
 PERMITIDOS = {"__future__", "collections.abc", "dataclasses", "typing"}
 PERMITIDOS_EN_SETTLE = PERMITIDOS | {"menairos_demo.ledger"}
-PROHIBIDOS = {"open", "print", "input", "breakpoint", "sys", "os", "io", "pathlib"}
+PROHIBIDOS = {
+    "open",
+    "print",
+    "input",
+    "breakpoint",
+    "sys",
+    "os",
+    "io",
+    "pathlib",
+    "__import__",
+    "__builtins__",
+    "builtins",
+    "importlib",
+    "eval",
+    "exec",
+    "compile",
+    "globals",
+}
 
 
 def importados(arbol: ast.Module) -> set[str]:
