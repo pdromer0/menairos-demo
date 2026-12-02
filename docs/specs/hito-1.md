@@ -416,3 +416,63 @@ docstring de `balances` dice qué supone de un viaje validado.
 - Un `"quien"` que solo coincide sin distinguir mayúsculas (`"ana"` con `"Ana"` declarada),
   escrito a mano en `viaje.json`: resuelto en T-01 (T-01-D1), porque `load` devuelve el nombre
   declarado, así que `balances` nunca recibe un `payer` que no esté en `people` (T-02-D8).
+
+### T-03 — La orden reparto con su salida y su instalación
+
+*Hecha el 2026-12-02.*
+
+En local (WSL), con Claude Code (Sonnet 5.5, esfuerzo high), en modo manual. Plan sin contra-plan
+(tarea no crítica), aprobado por Pedro; `/code-review medium` sobre el diff. `trip`, `ledger` y
+`settle` no se tocaron.
+
+**Qué se hizo**
+
+- `src/menairos_demo/cli.py`: `main(argv) -> int` con `nuevo`, `apunta`, `balance` y `pagos`, y
+  `--viaje` antes o después de la orden (`default=argparse.SUPPRESS` en las subórdenes). Cada orden
+  devuelve sus líneas y `main` solo las imprime si no hubo `TripError`.
+- `pyproject.toml`: `reparto = "menairos_demo.cli:main"` en `[project.scripts]`; `uv.lock` no cambia.
+- `.gitignore`: `viaje.json` (el temporal ya lo cubría `.*.json.*.tmp`).
+- `tests/test_demo.py`: los cinco pasos ✅, con siete viajes de prueba (ejemplo, sobrantes, sin
+  gastos, agrupar, dos grupos, doce personas). `tests/test_cli.py`: formatos, `--viaje` en las
+  cuatro, códigos 2, la orden del entorno en una carpeta temporal y `pyproject.toml`.
+- `docs/specs/hito-1/decisiones/T-03.yaml`: 12 decisiones (9 de Pedro, 3 del agente).
+
+**Decisiones del diff**
+
+- T-03-D1 (P1): los textos fijos de `argparse` se quedan en inglés; lo propio, en español.
+- T-03-D2 y D3: `main` devuelve el código del `SystemExit` de `argparse`; solo captura `TripError`.
+- T-03-D4: el importe se comprueba antes de leer el fichero (su error va sin ruta, R-11).
+- T-03-D5: `nuevo` muestra la ruta tal como se escribió (`./viaje.json`).
+- T-03-D10 a D12 (agente): la orden del entorno se busca con `sysconfig`; `BrokenPipeError` sin
+  traza; `allow_abbrev=False`.
+
+**Medidas**
+
+- 72 pruebas (40 en `test_demo.py`, 32 en `test_cli.py`) en menos de 1 s; `cli.py`, 126 líneas.
+
+**Versiones incorrectas**
+
+Cada una se aplicó, falló y se deshizo:
+
+1. Punto decimal → 24 pruebas. 2. Separador de miles → «Grande» (2).
+3. `+` con saldo 0 → «iguales» y «sin gastos» (4). 4. Negativos sin `abs` → «sobrante» (6).
+5. `default` en las subórdenes → `--viaje` antes de la orden (55).
+6. Errores por `stdout` → 34. 7. Ruta normalizada en `nuevo` → la de `./viaje.json`.
+8. Nombres solo con comas → 5. 9. Nombre tecleado en `apunta` → 3. 10. `()` con concepto vacío → 3.
+11. Sin capturar `SystemExit` → códigos 2 y 0 (8). 12. Ruta en el error del importe → 3.
+
+Las dos correcciones de la revisión (abreviaturas y tubería cerrada) también fallan sin su cambio.
+
+**Revisión**
+
+`/code-review medium`: 6 hallazgos. Corregidos 4: `--via` tomado por `--viaje`, `BrokenPipeError`
+con `| head`, `reparto.exe` en Windows y el caso `-3,5`. Sin cambio: `os.link` en FAT/exFAT
+(anterior, en `trip.py`) y el `€` en una consola sin UTF-8.
+
+**Pendiente**
+
+- `os.link` sin enlaces duros (ya en el Pendiente de T-01): `reparto nuevo` lo muestra como `no se
+  puede escribir`.
+- Una consola sin UTF-8 (Windows con página 437) no puede escribir `€`: la orden fallaría tras
+  guardar el gasto. Fuera de alcance en Linux/WSL.
+- Una palabra del concepto que empiece por `-` (también `-h`) se toma por opción: se pasa tras `--`.
