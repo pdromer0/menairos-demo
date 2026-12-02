@@ -1,0 +1,152 @@
+# Registro de decisiones de una tarea. Formato: decisiones.schema.json.
+# Lo que está en el plan aprobado va con decidido_por: pedro; lo que el agente decidió durante la
+# implementación sin estar en el plan, con decidido_por: agente.
+tarea: "T-01"
+decisiones:
+  - id: T-01-D1
+    decision: >-
+      load busca cada «quien» sin espacios exteriores y sin distinguir mayúsculas, y devuelve el
+      gasto con el nombre tal como se declaró en «personas»: «ana» con «Ana» declarada da
+      Expense(payer="Ana").
+    motivo: >-
+      Nota de Pedro: ledger (T-02) nunca debe recibir un payer que no esté en people. Es la misma
+      regla que add_expense aplica al apuntar (R-20).
+    alternativas:
+      - Rechazar «ana» con «Ana» declarada como «no es del viaje».
+      - Devolver el nombre tal como está en el gasto y que ledger normalice.
+    reversibilidad: reversible
+    impacto: alto
+    decidido_por: pedro
+  - id: T-01-D2
+    decision: >-
+      load quita los espacios exteriores a los nombres de «personas» antes de comprobar vacíos y
+      repetidos, y Trip.people lleva el nombre limpio.
+    motivo: >-
+      Igual que create (R-20): «   » da «nombre vacío» y ["Ana", " ana"] da repetido. Un viaje
+      escrito a mano se lee igual que uno creado con create.
+    alternativas:
+      - Comprobar los nombres tal como están escritos, sin quitarles espacios.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-01-D3
+    decision: >-
+      Un JSON tan anidado que el lector da RecursionError se rechaza con «línea 1: no es JSON
+      válido»; un entero de más dígitos de los que acepta int() se lee como Decimal y cae en la
+      regla de tipo que toque.
+    motivo: >-
+      La tabla no cubre estos casos y ningún contenido del fichero debe producir una excepción de
+      Python distinta de TripError.
+    alternativas:
+      - Un mensaje nuevo, fuera de la tabla, para el anidamiento.
+      - Tratarlos como fallo de lectura («no se puede leer»).
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-01-D4
+    decision: >-
+      .gitignore ignora .*.json.*.tmp, el temporal que create deja si solo falla su borrado (R-21).
+    motivo: >-
+      La especificación dice que .gitignore ya lo ignora, pero no era así.
+    alternativas:
+      - Corregir la especificación en vez de .gitignore.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-01-D5
+    decision: >-
+      El mensaje de TripError es «RUTA: motivo» y, si hay lugar, «RUTA, gasto 3: motivo»,
+      «RUTA, persona 2: motivo» o «RUTA, línea 4: no es JSON válido», con la ruta tal como se pasó.
+      En add_expense, los errores del gasto nuevo también llevan la ruta.
+    motivo: >-
+      Sigue el ejemplo de la orden en la especificación
+      («viaje.json, gasto 3: «Marta» no es del viaje»).
+    alternativas:
+      - "«RUTA: gasto 3: motivo»."
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-01-D6
+    decision: >-
+      Las reglas de la raíz van en el orden de la tabla; los gastos se recorren uno a uno y en cada
+      uno se comprueba objeto, claves, «quien», importe y concepto. Las claves que faltan se
+      comprueban antes que las desconocidas.
+    motivo: >-
+      La tabla pone las claves de un gasto antes que la versión, lo que no se puede comprobar sin
+      saber antes que «gastos» es una lista de objetos; así se informa del primer problema de cada
+      gasto en el orden del fichero.
+    alternativas:
+      - Comprobar cada regla en todos los gastos antes de pasar a la siguiente.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-01-D7
+    decision: >-
+      El viaje se escribe con json.dumps(ensure_ascii=False, indent=2) y un salto de línea final,
+      con flush y os.fsync antes de publicar. Las listas quedan en varias líneas.
+    motivo: >-
+      Es la regla de la especificación («sangría de dos espacios»); el ejemplo más compacto de
+      diseno.md es ilustrativo. fsync evita publicar un fichero vacío si se va la luz.
+    alternativas:
+      - Imitar a mano el formato compacto del ejemplo de diseno.md.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-01-D8
+    decision: >-
+      Tras escribir, viaje.json queda con los permisos 0600 que da mkstemp; no se copian los del
+      original. Un viaje.json que sea un enlace simbólico se cambia por un fichero normal.
+    motivo: >-
+      La especificación exige mkstemp; los datos son privados y de un solo usuario. Copiar los
+      permisos añade otro punto de fallo sin beneficio en este uso.
+    alternativas:
+      - Aplicar al temporal los permisos del original con os.chmod antes de publicar.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: pedro
+  - id: T-01-D9
+    decision: >-
+      json.loads lee NaN, Infinity y -Infinity como Decimal (parse_constant), así que nunca se crea
+      un float y la versión se muestra tal como está escrita («versión NaN no soportada»).
+    motivo: >-
+      El módulo json de Python acepta esas constantes, que no son JSON estándar; leerlas como
+      float iría contra «nunca pasa por float» y mostraría «nan».
+    alternativas:
+      - Rechazarlas como «no es JSON válido», pero sin un número de línea fiable.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Solo afecta al texto del mensaje de un fichero ya incorrecto, y cumple la tabla.
+    agente: claude-sonnet-5-5
+  - id: T-01-D10
+    decision: >-
+      Si al escribir falla la codificación UTF-8 (un nombre con un carácter suelto no válido), se
+      borra el temporal y se da TripError «no se puede escribir».
+    motivo: >-
+      Es un fallo de escritura como los del sistema: el original queda igual y no se ve una traza
+      de Python.
+    alternativas:
+      - Validar los caracteres de los nombres al crear y al apuntar.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Caso raro que no cambia ningún comportamiento descrito; solo evita una excepción de Python.
+    agente: claude-sonnet-5-5
+  - id: T-01-D11
+    decision: >-
+      add_expense reescribe el viaje completo con los datos de load: un fichero editado a mano
+      queda con los nombres declarados y los importes con dos decimales («45.5» pasa a «45.50»).
+    motivo: >-
+      Es lo que pide la especificación («escriben el JSON completo»), y deja el fichero en la forma
+      que escribe create.
+    alternativas:
+      - Conservar el texto de los gastos anteriores tal como estaba.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Es consecuencia directa de la especificación y de T-01-D1/D2; no hay alternativa sencilla
+      que la cumpla.
+    agente: claude-sonnet-5-5
