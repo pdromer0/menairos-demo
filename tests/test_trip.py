@@ -543,6 +543,14 @@ def test_create_sin_permiso_de_escritura(
     assert os.listdir(tmp_path) == []
 
 
+def test_create_con_un_nombre_que_no_se_puede_codificar(tmp_path: Path) -> None:
+    path = tmp_path / "viaje.json"
+    with pytest.raises(TripError) as error:
+        create(path, ["Ana", "Luis\udcff"])
+    assert str(error.value) == f"{path}: no se puede escribir"
+    assert os.listdir(tmp_path) == []
+
+
 # --- add_expense ----------------------------------------------------------------
 
 
