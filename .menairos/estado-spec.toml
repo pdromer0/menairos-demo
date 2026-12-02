@@ -1,6 +1,6 @@
 # Lo escribe «menairos spec»: no se edita a mano.
 version = 1
-fase_actual = 4
+fase_actual = 5
 
 [fase.1]
 estado = "cerrada"
@@ -15,7 +15,8 @@ estado = "cerrada"
 resumen = "Entran CU-01 a CU-04, un viaje por fichero, personas declaradas al empezar, reparto a partes iguales entre todos, mínimo exacto de pagos y euros con dos decimales; fuera repartos desiguales, editar gastos o personas desde la orden, varias monedas, varios usuarios y registrar pagos hechos; sin red, 0 €, máx. 12 personas, cálculo exacto al céntimo (regla de sobrantes en fase 5); éxito: mínimo correcto en viajes de prueba, balances suman 0,00, < 0,5 s con 12 personas y 500 gastos, y Pedro da por buena la lista de un viaje real"
 
 [fase.4]
-estado = "pendiente"
+estado = "cerrada"
+resumen = "Python 3.14 + uv con las plantillas base y python-uv, solo biblioteca estándar en ejecución (argparse; cálculo exacto al céntimo, a fijar en fase 5) (ADR 0001); 0 € en licencias, servicios y alojamiento, sin contar el tiempo de Pedro ni la IA"
 
 [fase.5]
 estado = "pendiente"

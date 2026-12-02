@@ -17,7 +17,14 @@
 
 ## Stack
 
-<!-- Lenguaje, herramientas y plantillas de stack; la decisión va también en un ADR de tipo stack. -->
+- **Lenguaje:** Python 3.14, gestionado con uv.
+- **Plantillas de Menairos:** `base` y `python-uv` (formato, lint, tipos y pruebas ya incluidos).
+- **Dependencias en ejecución:** ninguna fuera de la biblioteca estándar; `argparse` para las órdenes
+  y cálculo exacto al céntimo (`decimal` o enteros en céntimos, a fijar en la fase 5).
+- **Dependencias de desarrollo:** las que traiga la plantilla `python-uv`.
+
+La decisión y sus alternativas (Rust, Go, Python con bibliotecas de terceros) están en
+[ADR 0001](decisiones/0001-python-con-uv.md).
 
 ## Entornos
 
@@ -25,7 +32,8 @@
 
 ## Coste
 
-<!-- Lo que cuesta construirlo y mantenerlo. -->
+0 € en licencias, servicios y alojamiento: todo es software libre y corre en el portátil de Pedro,
+sin servicios externos. No cuenta el tiempo de Pedro ni el coste de la IA.
 
 ## Riesgos
 

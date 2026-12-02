@@ -9,4 +9,4 @@ nombre = "menairos-demo"
 repo = "pendiente/menairos-demo"
 
 [stack]
-plantillas = ["base"]
+plantillas = ["base", "python-uv"]
