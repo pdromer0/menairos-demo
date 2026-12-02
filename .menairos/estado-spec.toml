@@ -1,0 +1,27 @@
+# Lo escribe «menairos spec»: no se edita a mano.
+version = 1
+fase_actual = 1
+
+[fase.1]
+estado = "pendiente"
+
+[fase.2]
+estado = "pendiente"
+
+[fase.3]
+estado = "pendiente"
+
+[fase.4]
+estado = "pendiente"
+
+[fase.5]
+estado = "pendiente"
+
+[fase.6]
+estado = "pendiente"
+
+[fase.7]
+estado = "pendiente"
+
+[fase.8]
+estado = "pendiente"

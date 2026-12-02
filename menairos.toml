@@ -1,0 +1,12 @@
+# Borrador de «menairos spec nuevo»: /crear-spec lo completa (fases 4 y 6).
+# El resto de claves toma su valor por defecto de menairos.schema.json.
+
+[menairos]
+version = "3.0.0-dev"
+
+[proyecto]
+nombre = "menairos-demo"
+repo = "pendiente/menairos-demo"
+
+[stack]
+plantillas = ["base"]
