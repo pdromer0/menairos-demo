@@ -22,11 +22,21 @@ o al cuadrar.
 
 ## Usuarios
 
-<!-- Quién lo usa y qué necesita cada uno. -->
+Un solo usuario: **Pedro**, que lleva las cuentas del viaje y es el único que ejecuta la orden, en
+su terminal. Los amigos le dicen lo que han pagado y reciben de él la lista de pagos; no usan
+reparto.
+
+Pedro necesita apuntar cada gasto en el momento sin pensar en el cálculo, comprobar a ojo que las
+cuentas cuadran y, al final, una lista corta de pagos que pueda pasar al grupo tal cual.
 
 ## Casos de uso
 
-<!-- Un caso de uso por elemento (CU-01, CU-02…): quién hace qué y qué obtiene. -->
+- **CU-01 · Apuntar un gasto.** Pedro indica quién pagó, cuánto y en qué concepto; el gasto queda
+  guardado con los demás del viaje y la orden confirma lo apuntado.
+- **CU-02 · Ver el balance.** Pedro pide el balance y obtiene, por cada persona, cuánto pagó, cuánto
+  le tocaba y cuánto le deben o debe.
+- **CU-03 · Ver los pagos para saldar.** Pedro pide los pagos y obtiene la lista «X paga N € a Y» con
+  el menor número de pagos con el que todos quedan en paz.
 
 ## Alcance
 
