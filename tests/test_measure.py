@@ -82,7 +82,21 @@ def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     temp = tmp_path / "temp"
     temp.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temp))
+    monkeypatch.delenv(
+        "UV", raising=False
+    )  # «uv run» lo pone; las pruebas usan el PATH
     return write_executable(tmp_path / "bin" / "reparto", FAKE)
+
+
+@pytest.fixture
+def quick(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Un reparto en sh que no hace nada, para las pruebas del reloj: es rápido."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    path = tmp_path / "bin" / "reparto"
+    path.parent.mkdir()
+    path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
 
 
 def calls(tmp_path: Path) -> list[dict[str, Any]]:
@@ -124,7 +138,7 @@ def per_command(**durations: float) -> Callable[[], float]:
 # Qué se ejecuta
 
 
-def test_cinco_muestras_por_orden_y_la_primera_cuenta(
+def test_cinco_muestras_por_orden(
     fake: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code, out, err = run(capsys, str(fake))
@@ -132,6 +146,16 @@ def test_cinco_muestras_por_orden_y_la_primera_cuenta(
     commands = [call["args"][2] for call in calls(tmp_path)]
     assert commands == [c for c in measure.COMMANDS for _ in range(5)]
     assert len(out) == 6
+
+
+def test_la_primera_muestra_cuenta(
+    quick: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    clock = ticking(itertools.chain([0.9], itertools.repeat(0.1)))
+    code, out, _ = run(capsys, str(quick), clock=clock)
+    assert code == 0
+    assert out[1] == "nuevo: 0,900 0,100 0,100 0,100 0,100 · mayor 0,900 s"
+    assert out[-1] == "Pasan de 0,5 s: nuevo"
 
 
 def test_cada_muestra_de_apunta_recibe_un_viaje_de_500_gastos(
@@ -178,7 +202,7 @@ def test_todo_va_con_viaje_dentro_de_la_carpeta_temporal_que_se_borra(
 
 
 def test_la_copia_se_hace_fuera_del_tiempo_medido(
-    fake: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    quick: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     events: list[str] = []
     copyfile = shutil.copyfile
@@ -194,7 +218,7 @@ def test_la_copia_se_hace_fuera_del_tiempo_medido(
         events.append("reloj")
         return tick()
 
-    assert run(capsys, str(fake), clock=clock)[0] == 0
+    assert run(capsys, str(quick), clock=clock)[0] == 0
     sample = ["copia", "reloj", "reloj"]
     assert events == ["reloj", "reloj"] * 5 + sample * 15
 
@@ -220,14 +244,14 @@ def test_el_viaje_es_siempre_el_mismo() -> None:
 # Salida y límite
 
 
-def test_formato_de_la_salida(fake: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_formato_de_la_salida(quick: Path, capsys: pytest.CaptureFixture[str]) -> None:
     clock = ticking(
         itertools.chain([0.0581, 0.047, 0.0464, 0.0475, 0.051], itertools.repeat(0.1))
     )
-    code, out, _ = run(capsys, str(fake), clock=clock)
+    code, out, _ = run(capsys, str(quick), clock=clock)
     assert code == 0
     assert out == [
-        f"Ejecutable: {fake}",
+        f"Ejecutable: {quick}",
         "nuevo: 0,058 0,047 0,046 0,048 0,051 · mayor 0,058 s",
         "apunta: 0,100 0,100 0,100 0,100 0,100 · mayor 0,100 s",
         "balance: 0,100 0,100 0,100 0,100 0,100 · mayor 0,100 s",
@@ -237,10 +261,10 @@ def test_formato_de_la_salida(fake: Path, capsys: pytest.CaptureFixture[str]) ->
 
 
 def test_compara_sin_redondear_aunque_ambos_se_muestren_como_0_500(
-    fake: Path, capsys: pytest.CaptureFixture[str]
+    quick: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code, out, _ = run(
-        capsys, str(fake), clock=per_command(nuevo=0.4996, apunta=0.5004)
+        capsys, str(quick), clock=per_command(nuevo=0.4996, apunta=0.5004)
     )
     assert code == 0
     assert out[1] == "nuevo: 0,500 0,500 0,500 0,500 0,500 · mayor 0,500 s"
@@ -248,27 +272,27 @@ def test_compara_sin_redondear_aunque_ambos_se_muestren_como_0_500(
     assert out[-1] == "Pasan de 0,5 s: apunta"
 
 
-def test_el_limite_es_estricto(fake: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    code, out, _ = run(capsys, str(fake), clock=per_command(balance=0.5))
+def test_el_limite_es_estricto(quick: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = run(capsys, str(quick), clock=per_command(balance=0.5))
     assert code == 0
     assert out[-1] == "Pasan de 0,5 s: balance"
 
 
 def test_cuenta_el_mayor_de_cada_orden(
-    fake: Path, capsys: pytest.CaptureFixture[str]
+    quick: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     durations = [0.1] * 5 + [0.1, 0.1, 0.7, 0.1, 0.1] + [0.1] * 5 + [0.6] + [0.1] * 4
-    code, out, _ = run(capsys, str(fake), clock=ticking(iter(durations)))
+    code, out, _ = run(capsys, str(quick), clock=ticking(iter(durations)))
     assert code == 0
     assert out[2] == "apunta: 0,100 0,100 0,700 0,100 0,100 · mayor 0,700 s"
     assert out[-1] == "Pasan de 0,5 s: apunta, pagos"
 
 
 def test_sale_con_0_aunque_todas_pasen_del_limite(
-    fake: Path, capsys: pytest.CaptureFixture[str]
+    quick: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     clock = per_command(nuevo=2.0, apunta=2.0, balance=2.0, pagos=2.0)
-    code, out, err = run(capsys, str(fake), clock=clock)
+    code, out, err = run(capsys, str(quick), clock=clock)
     assert (code, err) == (0, "")
     assert out[-1] == "Pasan de 0,5 s: nuevo, apunta, balance, pagos"
 
@@ -298,6 +322,7 @@ def test_sin_argumento_mide_la_de_uv_tool_dir_y_no_la_del_path(
 def test_sin_uv_sale_con_1(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    monkeypatch.delenv("UV", raising=False)
     monkeypatch.setenv("PATH", str(tmp_path))
     code, out, err = run(capsys)
     assert (code, out, err) == (1, [], "measure: no se encuentra uv\n")
@@ -306,6 +331,7 @@ def test_sin_uv_sale_con_1(
 def test_si_uv_tool_dir_falla_sale_con_1(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    monkeypatch.delenv("UV", raising=False)
     fake_uv(tmp_path, "import sys\nprint('roto', file=sys.stderr)\nsys.exit(2)\n")
     monkeypatch.setenv("PATH", str(tmp_path))
     code, out, err = run(capsys)
@@ -315,6 +341,7 @@ def test_si_uv_tool_dir_falla_sale_con_1(
 def test_sin_reparto_instalada_sale_con_1_y_dice_como_instalarla(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    monkeypatch.delenv("UV", raising=False)
     empty = tmp_path / "vacia"
     empty.mkdir()
     fake_uv(tmp_path, f"print({str(empty)!r})\n")
@@ -342,7 +369,7 @@ def test_argumento_que_no_se_puede_ejecutar_sale_con_1(
 
 
 def test_argumento_relativo(
-    fake: Path,
+    quick: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -350,7 +377,7 @@ def test_argumento_relativo(
     monkeypatch.chdir(tmp_path)
     code, out, _ = run(capsys, "bin/reparto")
     assert code == 0
-    assert out[0] == f"Ejecutable: {fake}"
+    assert out[0] == f"Ejecutable: {quick}"
 
 
 # Fallos al medir
@@ -382,6 +409,50 @@ def test_si_no_se_puede_lanzar_sale_con_1(
     assert code == 1
     assert err.startswith(f"measure: nuevo: no se puede ejecutar {broken}: ")
     assert list(tmp_path.iterdir()) == [broken]
+
+
+def test_uv_de_la_variable_uv_aunque_no_este_en_el_path(
+    fake: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    uv = write_executable(tmp_path / "otra" / "uv", f"print({str(fake.parent)!r})\n")
+    monkeypatch.setenv("UV", str(uv))
+    monkeypatch.setenv("PATH", str(tmp_path / "vacia"))
+    code, out, err = run(capsys)
+    assert (code, err) == (0, "")
+    assert out[0] == f"Ejecutable: {fake}"
+
+
+def test_argumento_vacio_no_mide_la_instalada(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert run(capsys, "") == (1, [], "measure: : no existe o no es un fichero\n")
+
+
+def test_si_una_ejecucion_no_termina_sale_con_1(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "temp"))
+    (tmp_path / "temp").mkdir()
+    monkeypatch.setattr(measure, "TIMEOUT", 0.5)
+    stuck = write_executable(tmp_path / "reparto", "import time\ntime.sleep(30)\n")
+    code, _, err = run(capsys, str(stuck))
+    assert code == 1
+    assert err == "measure: nuevo no terminó en 0.5 s\n"
+    assert list((tmp_path / "temp").iterdir()) == []
+
+
+def test_una_salida_de_error_que_no_es_utf8_no_da_traza(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    body = "import sys\nsys.stderr.buffer.write(b'mal \\xff')\nsys.exit(1)\n"
+    bad = write_executable(tmp_path / "bin" / "reparto", body)
+    code, _, err = run(capsys, str(bad))
+    assert code == 1
+    assert err == "measure: nuevo falló con el código 1: mal \ufffd\n"
 
 
 def test_errores_de_uso_salen_con_2(capsys: pytest.CaptureFixture[str]) -> None:

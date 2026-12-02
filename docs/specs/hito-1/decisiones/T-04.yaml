@@ -114,3 +114,22 @@ decisiones:
     por_que_no_escalo: >-
       Solo cambia un ayudante de las pruebas, no measure.py ni lo que se comprueba; hace que la
       prueba del límite estricto sea fiable.
+  - id: T-04-D9
+    decision: >-
+      Ajustes de /code-review: cada ejecución tiene 60 s como mucho (TIMEOUT) y si no termina sale
+      con 1; la salida se lee como UTF-8 con errors="replace"; uv se toma de la variable UV (la pone
+      uv run) y si no, del PATH; un argumento vacío se rechaza en vez de medir la instalada. Las
+      pruebas del reloj usan un reparto en sh que arranca enseguida.
+    motivo: >-
+      La sección Medición pide salir con 1 y dar el motivo si una ejecución falla, sin traza; un
+      proceso colgado o una salida mal codificada no lo cumplían. Las pruebas con el simulado de
+      Python lanzaban unas 300 veces el intérprete en cada N1.
+    alternativas:
+      - Sin límite de tiempo por ejecución.
+      - Marcar las pruebas con el simulado como slow.
+    reversibilidad: reversible
+    impacto: bajo
+    decidido_por: agente
+    por_que_no_escalo: >-
+      Solo cubren errores que la spec ya dice cómo tratar (código 1 y motivo) y no cambian ninguna
+      salida ni ningún código de lo que funciona.

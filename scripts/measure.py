@@ -26,6 +26,7 @@ from pathlib import Path
 
 LIMIT = 0.5
 RUNS = 5
+TIMEOUT = 60  # seconds a run may take before it counts as a failure
 SEED = 20261202
 EXPENSES = 500
 NAMES = (
@@ -69,7 +70,8 @@ def main(
     except SystemExit as exc:  # usage errors (2) and --help (0)
         return exc.code if isinstance(exc.code, int) else 2
     try:
-        executable = _given(args.ejecutable) if args.ejecutable else _installed()
+        given = args.ejecutable
+        executable = _installed() if given is None else _given(given)
         _say(f"Ejecutable: {executable}")
         times = _measure(executable, clock)
     except MeasureError as exc:
@@ -131,13 +133,13 @@ def _given(path: str) -> Path:
 
 def _installed() -> Path:
     """The reparto in the folder of «uv tool dir --bin», not the one in PATH."""
-    uv = shutil.which("uv")
+    uv = os.environ.get("UV") or shutil.which("uv")  # «uv run» sets UV
     if uv is None:
         raise MeasureError("no se encuentra uv")
     try:
-        result = subprocess.run(
-            [uv, "tool", "dir", "--bin"], capture_output=True, text=True, check=False
-        )
+        result = _call([uv, "tool", "dir", "--bin"])
+    except subprocess.TimeoutExpired as exc:
+        raise MeasureError(f"uv no terminó en {TIMEOUT} s") from exc
     except OSError as exc:
         raise MeasureError(f"no se puede ejecutar uv: {exc}") from exc
     folder = result.stdout.strip()
@@ -182,9 +184,9 @@ def _run(
     """Run one sample and return how long it took, from launch to exit."""
     start = clock()
     try:
-        result = subprocess.run(
-            [str(executable), *args], capture_output=True, text=True, check=False
-        )
+        result = _call([str(executable), *args])
+    except subprocess.TimeoutExpired as exc:
+        raise MeasureError(f"{command} no terminó en {TIMEOUT} s") from exc
     except OSError as exc:
         raise MeasureError(
             f"{command}: no se puede ejecutar {executable}: {exc}"
@@ -196,6 +198,18 @@ def _run(
             f"{command} falló con el código {result.returncode}: {detail}"
         )
     return elapsed
+
+
+def _call(argv: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run argv with its output captured as UTF-8; a bad byte never raises."""
+    return subprocess.run(
+        argv,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=TIMEOUT,
+        check=False,
+    )
 
 
 if __name__ == "__main__":
