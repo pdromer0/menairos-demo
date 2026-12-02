@@ -20,6 +20,8 @@ tareas:
       - "La escritura pasa por un temporal de tempfile.mkstemp en la misma carpeta y se publica con os.link en create y os.replace en add_expense: si falla, el original queda igual, no queda ningún temporal y se lanza TripError; hay una prueba que simula el fallo"
       - "Un fichero viaje.json.tmp que ya existía en la carpeta queda intacto tras create y add_expense, y si el destino aparece entre la comprobación y la publicación de create (simulado en la prueba), create da TripError y ese fichero queda intacto"
       - "Los fallos de lectura o escritura del sistema dan TripError con la ruta y un motivo propio en español; las pruebas los provocan con una carpeta en lugar del fichero y simulan el de permisos con PermissionError, sin chmod"
+      - "create guarda \" Ana \" como Ana y rechaza [\" Ana \", \"ana\"] por repetido; add_expense con payer \" ana \" guarda el gasto a nombre de Ana"
+      - "Si create ya publicó con os.link y falla solo el borrado del temporal (simulado en la prueba), create termina bien, el viaje es válido y el temporal se deja"
       - "El módulo no importa ledger, settle ni cli, y las pruebas usan carpetas temporales"
   - id: T-02
     titulo: "Calcular deudas: balance en céntimos y mínimo exacto de pagos"
@@ -69,5 +71,5 @@ tareas:
       - "La última línea dice Todas por debajo de 0,5 s o Pasan de 0,5 s: y las órdenes que no cumplen; compara con los tiempos sin redondear, y una prueba con tiempos simulados de 0,4996 y 0,5004 s da el resultado correcto aunque ambos se muestren como 0,500"
       - "Las pruebas de la medición usan un ejecutable simulado y no exigen el límite de 0,5 s ni que reparto esté instalada"
       - "scripts/measure.py solo usa la biblioteca estándar y no forma parte del paquete menairos_demo"
-      - "El PR no se fusiona hasta que Pedro hace en su portátil los dos pasos 👁 de la validación funcional con la reparto instalada desde esta rama; la entrada de T-04 del Anexo recoge su OK al viaje real y el mayor tiempo de cada orden"
+      - "El PR no se fusiona hasta que Pedro hace en su portátil los dos pasos 👁 de la validación funcional con la reparto instalada desde esta rama con uv tool install --reinstall .; la entrada de T-04 del Anexo recoge su OK al viaje real y el mayor tiempo de cada orden"
       - "El paso del viaje real usa un fichero fuera de la copia del repo, pasado con --viaje, y en el PR no hay ningún viaje real"

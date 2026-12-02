@@ -68,9 +68,10 @@ Las personas y los gastos se numeran desde 1. Las reglas se comprueban en el ord
 hay varios problemas, basta con el primero. Ningún contenido del fichero, por mal formado que esté,
 produce una excepción de Python distinta de `TripError`.
 
-**Nombres.** Al crear, los nombres se guardan tal cual (sin espacios al principio ni al final) y se
-rechazan los vacíos y los repetidos sin distinguir mayúsculas. Al apuntar, `payer` se busca sin
-distinguir mayúsculas y el gasto se guarda con el nombre declarado: `ana` apunta a `Ana`.
+**Nombres.** Al crear, a cada nombre se le quitan los espacios del principio y del final (`" Ana "`
+se guarda como `"Ana"`) y después se rechazan los vacíos y los repetidos sin distinguir mayúsculas:
+`" Ana "` y `"ana"` chocan. Al apuntar, a `payer` se le quitan igual los espacios exteriores, se
+busca sin distinguir mayúsculas y el gasto se guarda con el nombre declarado: `ana` apunta a `Ana`.
 
 **Escritura.** `create` y `add_expense` escriben el JSON completo (UTF-8, sangría de dos espacios,
 `ensure_ascii=False`, importes como `"45.00"`) en un temporal propio de cada escritura, en la misma
@@ -83,8 +84,10 @@ existía. Después lo publica:
   da `TripError` (`ya existe; no se toca`) y el fichero existente queda intacto.
 - `add_expense` lo cambia por el original con `os.replace`.
 
-Si algo falla al escribir, el original queda como estaba, se borra el temporal y se lanza
-`TripError`. Dos `apunta` simultáneos sobre el mismo viaje quedan fuera de alcance (un solo usuario
+Si algo falla al escribir o al publicar, el original queda como estaba, se borra el temporal y se
+lanza `TripError`. Si `create` ya publicó con `os.link` y lo único que falla es borrar el temporal,
+`create` termina bien: el viaje está creado y es válido, y el temporal sobrante (que `.gitignore` ya
+ignora) se deja; la garantía de no dejar temporal no cubre ese caso. Dos `apunta` simultáneos sobre el mismo viaje quedan fuera de alcance (un solo usuario
 lanza las órdenes una a una; ver [`diseno.md` §Riesgos](../diseno.md#riesgos)): no hay cerrojo. Los
 fallos de lectura o escritura del sistema (permisos, una carpeta en lugar del fichero) dan
 `TripError` con un motivo propio en español (`no hay permiso`, `es una carpeta`, `no se puede leer`,
@@ -218,7 +221,7 @@ se lanza desde la copia local del repo:
 uv run --frozen python scripts/measure.py
 ```
 
-- **Qué mide:** la orden instalada con `uv tool install .`. La busca en la carpeta que indica
+- **Qué mide:** la orden instalada con `uv tool install --reinstall .`. La busca en la carpeta que indica
   `uv tool dir --bin`, no en el `PATH`, porque `uv run` puede poner delante la del entorno de
   desarrollo. Para las pruebas, admite como argumento opcional la ruta de otro ejecutable.
 - **Datos:** en una carpeta temporal, escribe un `viaje.json` válido con 12 personas y 500 gastos
@@ -261,11 +264,17 @@ comprueba en la demo, en su portátil.
 - R-15: el límite es estricto, menos de 0,5 s, sobre los tiempos sin redondear; la medición dice al
   final si se cumple.
 - R-17: los dos pasos 👁 se hacen al revisar el PR de T-04, antes de fusionarlo: Pedro instala
-  `reparto` desde la rama de T-04 en su portátil, prueba el viaje real y ejecuta la medición, y el
+  `reparto` desde la rama de T-04 en su portátil con `uv tool install --reinstall .`, prueba el viaje real y ejecuta la medición, y el
   agente anota su OK y el mayor tiempo de cada orden en la entrada de T-04 del Anexo. T-01, T-02 y
   T-03 se cierran solo con sus ✅; ningún otro PR espera al portátil.
 - R-18: el viaje real va fuera de la copia del repo (por ejemplo, `~/viajes/verano.json`) y se pasa
   con `--viaje`, para que nunca se suba al repo público.
+- R-19 (ronda 2): descartado; un `viaje.json` que no esté en UTF-8 se trata como fallo de lectura
+  (`no se puede leer`).
+- R-20: a los nombres se les quitan los espacios exteriores, al crear y al apuntar, antes de
+  comprobar vacíos, repetidos y si `payer` es del viaje.
+- R-21: si `create` ya publicó y solo falla el borrado del temporal, termina bien y deja el temporal.
+- R-22: en el PR de T-04 se instala con `uv tool install --reinstall .`, para medir la rama revisada.
 
 ## Validación funcional
 
@@ -277,7 +286,7 @@ Pedro.
 - ✅ `reparto balance` coincide con los viajes de prueba, incluidos los céntimos sobrantes, y sus saldos suman 0,00 € — `uv run --frozen pytest tests/test_demo.py::test_balance`
 - ✅ `reparto pagos` da el mínimo esperado en todos los viajes de prueba y deja todos los saldos en 0 — `uv run --frozen pytest tests/test_demo.py::test_payments`
 - ✅ Con un `viaje.json` roto a mano, `apunta`, `balance` y `pagos` dicen qué falla y dónde y `nuevo` dice que ya existe, y las cuatro salen con 1; también con un JSON válido de forma incorrecta (`null` en la raíz, `"gastos": null`, un número en `personas`), sin traza de Python y con el fichero intacto — `uv run --frozen pytest tests/test_demo.py::test_broken_file`
-- 👁 En el PR de T-04, Pedro instala `reparto` desde esa rama con `uv tool install .`, mete los gastos
+- 👁 En el PR de T-04, Pedro instala `reparto` desde esa rama con `uv tool install --reinstall .`, mete los gastos
   de un viaje real en un fichero fuera del repo (`reparto --viaje ~/viajes/verano.json nuevo …`,
   `apunta …`) y da por buena la lista de `reparto --viaje ~/viajes/verano.json pagos` para pasarla al
   grupo.
