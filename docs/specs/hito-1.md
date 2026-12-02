@@ -1,4 +1,4 @@
-# Hito 1 — Primer hito
+# Hito 1 — La orden reparto
 
 > **Estado:** borrador (2026-12-02). Tareas: `hito-1.tareas.yaml`. Objetivo,
 > criterios de salida y demo funcional: `../hitos.md`.
