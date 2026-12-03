@@ -4,7 +4,7 @@
 
 Cambia `Versión: pendiente` por la versión que se publica (`X.Y.Z`): la etiqueta y la Release serán `vX.Y.Z`.
 
-Versión: pendiente
+Versión: 0.1.0
 
 ## Decisiones marcadas
 
@@ -24,7 +24,7 @@ Cambia cada `Veredicto: pendiente` por `aceptada`, `corregir` o `elevar-a-adr`.
 > - Rechazar «ana» con «Ana» declarada como «no es del viaje».
 > - Devolver el nombre tal como está en el gasto y que ledger normalice.
 
-Veredicto: pendiente
+Veredicto: aceptada
 
 ## Validación funcional
 
@@ -35,8 +35,8 @@ El agente ha ejecutado cada ✅: `[x]` es que su orden pasó. Las 👁 son tuyas
 - [x] ✅ `reparto balance` coincide con los viajes de prueba, incluidos los céntimos sobrantes, y sus saldos suman 0,00 € — `uv run --frozen pytest tests/test_demo.py::test_balance`
 - [x] ✅ `reparto pagos` da el mínimo esperado en todos los viajes de prueba y deja todos los saldos en 0 — `uv run --frozen pytest tests/test_demo.py::test_payments`
 - [x] ✅ Con un `viaje.json` roto a mano, `apunta`, `balance` y `pagos` dicen qué falla y dónde y `nuevo` dice que ya existe, y las cuatro salen con 1; también con un JSON válido de forma incorrecta (`null` en la raíz, `"gastos": null`, un número en `personas`), sin traza de Python y con el fichero intacto — `uv run --frozen pytest tests/test_demo.py::test_broken_file`
-- [ ] 👁 En el PR de T-04, Pedro instala `reparto` desde esa rama con `uv tool install --reinstall .`, mete los gastos de un viaje real en un fichero fuera del repo (`reparto --viaje ~/viajes/verano.json nuevo …`, `apunta …`) y da por buena la lista de `reparto --viaje ~/viajes/verano.json pagos` para pasarla al grupo.
-- [ ] 👁 En el mismo PR, Pedro ejecuta `uv run --frozen python scripts/measure.py` con `reparto` ya instalada y comprueba que la última línea dice `Todas por debajo de 0,5 s`. Su OK y el mayor tiempo de cada orden quedan en la entrada de T-04 del Anexo.
+- [x] 👁 En el PR de T-04, Pedro instala `reparto` desde esa rama con `uv tool install --reinstall .`, mete los gastos de un viaje real en un fichero fuera del repo (`reparto --viaje ~/viajes/verano.json nuevo …`, `apunta …`) y da por buena la lista de `reparto --viaje ~/viajes/verano.json pagos` para pasarla al grupo.
+- [x] 👁 En el mismo PR, Pedro ejecuta `uv run --frozen python scripts/measure.py` con `reparto` ya instalada y comprueba que la última línea dice `Todas por debajo de 0,5 s`. Su OK y el mayor tiempo de cada orden quedan en la entrada de T-04 del Anexo.
 
 ## Métricas
 
@@ -92,4 +92,10 @@ Estado de cada módulo en `menairos.toml` y su disparador escrito. Los disparado
 
 Cambia «Ninguna.» por una lista, con un elemento `- …` por lección sobre Menairos: `menairos cierre --aprobar` abre un issue por cada una en el repo de Menairos.
 
-Ninguna.
+- /preparar-entorno no copia las plantillas de PR e issue a .github/ (el repo generado solo tiene workflows/ci.yml).
+- menairos spec nuevo no crea .gitignore: la caché .cache/menairos entró en dos commits antes de /preparar-entorno.
+- /preparar-entorno publica después de subir main y proteger la rama, así que la marca «publicada» siempre exige un PR aparte.
+- El clasificador del modo auto de Claude Code bloquea el push de /implementar (en local hubo que lanzarlo con !; en la nube, con autorización explícita): el modo automático del H1 tiene que contar con ello.
+- /crear-spec no comprueba en qué carpeta se lanza ni avisa de que, para retomar tras un /clear, la sesión debe abrirse dentro de la carpeta del proyecto.
+- El script de la nube usa UV_NATIVE_TLS, que uv da por obsoleta (UV_SYSTEM_CERTS); y el paso manual no deja claro que la segunda línea export MENAIROS_NUBE=… la añade Pedro.
+- El formato del informe no admite una nota en una 👁 marcada [x] (C03): una comprobación hecha con un matiz (por ejemplo, con datos inventados y una desviación aceptada) solo puede contarse fuera del informe.
