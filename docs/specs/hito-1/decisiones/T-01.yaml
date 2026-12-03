@@ -17,6 +17,7 @@ decisiones:
     reversibilidad: reversible
     impacto: alto
     decidido_por: pedro
+    revision: aceptada
   - id: T-01-D2
     decision: >-
       load quita los espacios exteriores a los nombres de «personas» antes de comprobar vacíos y
