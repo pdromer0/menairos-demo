@@ -476,3 +476,70 @@ con `| head`, `reparto.exe` en Windows y el caso `-3,5`. Sin cambio: `os.link` e
 - Una consola sin UTF-8 (Windows con página 437) no puede escribir `€`: la orden fallaría tras
   guardar el gasto. Fuera de alcance en Linux/WSL.
 - Una palabra del concepto que empiece por `-` (también `-h`) se toma por opción: se pasa tras `--`.
+
+### T-04 — La medición de los 0,5 s con la orden instalada
+
+*Hecha el 2026-12-02.*
+
+En local (WSL), con Claude Code (Sonnet 5.5, esfuerzo high), en modo manual. Plan sin contra-plan
+(tarea no crítica), aprobado por Pedro; `/code-review medium` sobre el diff. `trip`, `ledger`,
+`settle` y `cli` no se tocaron.
+
+**Qué se hizo**
+
+- `scripts/measure.py`: `main(argv, clock) -> int`. Busca `reparto` en `uv tool dir --bin` (o la
+  ruta dada), escribe en una carpeta temporal un viaje de 12 personas y 500 gastos (semilla
+  20261202) y mide 5 veces cada orden. Prepara cada muestra antes de leer el reloj: un destino nuevo
+  para `nuevo`, y una copia recién hecha para `apunta`, `balance` y `pagos`. Solo usa la biblioteca
+  estándar.
+- `tests/test_measure.py`: un `reparto` simulado en Python, que apunta cada llamada en un registro,
+  otro en `sh` para las pruebas del reloj, y una prueba `slow` con la `reparto` del `.venv`.
+- `pyproject.toml`: pyright también comprueba `scripts/`.
+- `docs/specs/hito-1/decisiones/T-04.yaml`: 10 decisiones (8 de Pedro, 2 del agente).
+
+**Decisiones del diff**
+
+- T-04-D1: el reloj se inyecta; T-04-D3: salida `orden: t1 … t5 · mayor X s` con coma decimal.
+- T-04-D2: el viaje se escribe como JSON, sin importar `menairos_demo`.
+- T-04-D4: `shutil.which("reparto", path=BIN)`, nunca el `PATH`.
+- T-04-D6: `max < 0,5` sin redondear; 0 cumpla o no, 1 si algo falla y 2 en un error de uso.
+- T-04-D8 y D9 (agente): reloj simulado exacto; límite de 60 s por ejecución, UTF-8 y `$UV`.
+
+**Medidas**
+
+- 32 pruebas en `tests/test_measure.py` (31 rápidas, en unos 4 s); `measure.py`, 216 líneas.
+- La `reparto` del `.venv` en WSL, en el mayor de 5: nuevo 0,062; apunta 0,055; balance 0,053;
+  pagos 0,054 s. `pagos` da 11 pagos con el viaje medido (el peor caso de la dp).
+
+**Validación funcional (👁, en el portátil de Pedro)**
+
+Con la `reparto` instalada desde esta rama con `uv tool install --reinstall .`:
+
+- Viaje: OK de Pedro a la lista de `pagos`. **Desviación aceptada por Pedro** (T-04-D10): se hizo
+  con un viaje inventado pero creíble (4 personas, 8 gastos), no con datos reales, fuera del repo y
+  con `--viaje`; es un proyecto de prueba del método.
+- `scripts/measure.py` (`Ejecutable: /home/pedro/.local/bin/reparto`): OK de Pedro, `Todas por
+  debajo de 0,5 s`. Mayor de cada orden: nuevo 0,063; apunta 0,062; balance 0,056; pagos 0,059 s.
+
+**Versiones incorrectas**
+
+Cada una se aplicó, falló y se deshizo:
+
+1. Comparar con `round(t, 3)` → la de 0,4996/0,5004. 2. `<=` → la del 0,5 exacto.
+3. Una sola copia para `apunta` → «recibe un viaje de 500 gastos» y la del orden copia/reloj.
+4. Copiar dentro del tiempo → la del orden copia/reloj. 5. Misma ruta para `nuevo` → 8 pruebas.
+6. Descartar la primera muestra → «la primera muestra cuenta» y «el mayor de cada orden».
+7. Salir con 1 si pasa del límite → 5. 8. Buscar en el `PATH` → las dos de uv.
+9. Sin borrar la carpeta temporal → 4. 10. `import menairos_demo` → la de la biblioteca estándar.
+
+**Revisión**
+
+`/code-review medium`: 6 hallazgos menores, todos corregidos (T-04-D9), cada uno con su prueba: sin
+límite de tiempo por ejecución, salida no UTF-8 con traza, uv solo del `PATH`, argumento vacío que
+medía la instalada, unas 300 ejecuciones del intérprete en cada N1 y la prueba de «la primera
+cuenta» que no lo comprobaba.
+
+**Pendiente**
+
+- El 👁 del viaje con datos reales queda sin hacer (T-04-D10): si se quiere, se repite con un
+  viaje real fuera del repo, con el mismo `--viaje`.
